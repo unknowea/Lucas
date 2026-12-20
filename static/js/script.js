@@ -49,8 +49,11 @@ const stopVoiceBtn = $("stopVoiceBtn");
 
 const messageInput = $("messageInput");
 const sendBtn      = $("sendBtn");
+const fileInput    = $("fileInput");
+const attachmentPreviews = $("attachmentPreviews");
 
 const themeSelect  = $("themeSelect");
+let pendingImages = [];
 
 // ==============================================
 // TOAST
@@ -168,12 +171,12 @@ document.addEventListener("keydown",(e)=>{
 // TOOLS POPOVER
 // ==============================================
 
-if(plusBtn){
-    plusBtn.addEventListener("click",(e)=>{
+document.querySelectorAll("#plusBtn,#welcomePlusBtn").forEach(button=>{
+    button.addEventListener("click",(e)=>{
         e.stopPropagation();
         toolsMenu.classList.toggle("hidden");
     });
-}
+});
 
 document.addEventListener("click",(e)=>{
     if(
@@ -190,7 +193,8 @@ document.querySelectorAll("#toolsMenu button").forEach(btn=>{
         const tool = btn.dataset.tool;
 
         if(tool === "Upload File"){
-            $("fileInput").click();
+            fileInput.click();
+            toolsMenu.classList.add("hidden");
             return;
         }
 
@@ -207,12 +211,124 @@ document.querySelectorAll("#toolsMenu button").forEach(btn=>{
     });
 });
 
-if($("fileInput")){
-    $("fileInput").addEventListener("change",()=>{
-        const files = $("fileInput").files;
-        if(files.length > 0){
-            showToast(files.length + " file(s) attached");
-            $("fileInput").value = "";
+function renderAttachmentPreviews(){
+    if(!attachmentPreviews) return;
+    attachmentPreviews.innerHTML = "";
+    attachmentPreviews.classList.toggle("hidden",pendingImages.length === 0);
+
+    pendingImages.forEach((image,index)=>{
+        const preview = document.createElement("div");
+        preview.classList.add("attachment-preview");
+
+        const thumbnail = document.createElement("img");
+        thumbnail.src = image.dataUrl;
+        thumbnail.alt = image.file.name || "Image attachment";
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.classList.add("attachment-remove");
+        remove.setAttribute("aria-label","Remove " + thumbnail.alt);
+        remove.textContent = "×";
+        remove.addEventListener("click",()=>{
+            pendingImages.splice(index,1);
+            renderAttachmentPreviews();
+            updateSendState();
+        });
+
+        preview.appendChild(thumbnail);
+        preview.appendChild(remove);
+        attachmentPreviews.appendChild(preview);
+    });
+}
+
+async function addImageFiles(fileList){
+    const files = Array.from(fileList || []);
+    const allowedTypes = [
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "image/gif"
+    ];
+    let totalSize = pendingImages.reduce(
+        (sum,image)=>sum + image.file.size,0
+    );
+
+    for(const file of files){
+        if(!allowedTypes.includes(file.type)){
+            showToast("Attach PNG, JPEG, WebP, or GIF images only");
+            continue;
+        }
+        if(pendingImages.length >= 4){
+            showToast("Attach up to 4 images at a time");
+            break;
+        }
+        if(totalSize + file.size > 8 * 1024 * 1024){
+            showToast("Attached images must total 8 MB or less");
+            continue;
+        }
+
+        try{
+            const dataUrl = await new Promise((resolve,reject)=>{
+                const reader = new FileReader();
+                reader.onload = ()=>resolve(reader.result);
+                reader.onerror = ()=>reject(reader.error);
+                reader.readAsDataURL(file);
+            });
+            pendingImages.push({file,dataUrl});
+            totalSize += file.size;
+        }catch(err){
+            showToast("Could not read " + file.name);
+        }
+    }
+
+    renderAttachmentPreviews();
+    updateSendState();
+}
+
+if(fileInput){
+    fileInput.addEventListener("change",()=>{
+        addImageFiles(fileInput.files);
+        fileInput.value = "";
+    });
+}
+
+if(messageInput){
+    messageInput.addEventListener("paste",event=>{
+        const items = Array.from(
+            (event.clipboardData && event.clipboardData.items) || []
+        );
+        const images = items
+            .filter(item=>item.kind === "file" && item.type.startsWith("image/"))
+            .map(item=>item.getAsFile())
+            .filter(Boolean);
+
+        if(images.length){
+            event.preventDefault();
+            addImageFiles(images);
+        }
+    });
+}
+
+const chatMain = $("main");
+if(chatMain){
+    chatMain.addEventListener("dragover",event=>{
+        if(Array.from(event.dataTransfer.types).includes("Files")){
+            event.preventDefault();
+            chatMain.classList.add("file-drop-active");
+        }
+    });
+
+    chatMain.addEventListener("dragleave",event=>{
+        if(!chatMain.contains(event.relatedTarget)){
+            chatMain.classList.remove("file-drop-active");
+        }
+    });
+
+    chatMain.addEventListener("drop",event=>{
+        chatMain.classList.remove("file-drop-active");
+        if(event.dataTransfer.files.length){
+            event.preventDefault();
+            addImageFiles(event.dataTransfer.files);
         }
     });
 }
@@ -248,17 +364,31 @@ function scrollToBottom(){
     chatBox.scrollTop = chatBox.scrollHeight;
 }
 
-function addUserMessage(text,messageId = null){
+function addUserMessage(text,messageId = null,images = []){
     const row = document.createElement("div");
     row.classList.add("message-row","user");
+    if(images.length){
+        row.classList.add("has-attachments");
+    }
 
     if(messageId){
         row.dataset.messageId = messageId;
     }
 
-    const bubble = document.createElement("div");
-    bubble.classList.add("user-bubble");
-    bubble.textContent = text;
+    if(text){
+        const bubble = document.createElement("div");
+        bubble.classList.add("user-bubble");
+        bubble.textContent = text;
+        row.appendChild(bubble);
+    }
+
+    images.forEach((source,index)=>{
+        const image = document.createElement("img");
+        image.src = source;
+        image.alt = "Attached image " + (index + 1);
+        image.classList.add("chat-image","attached-chat-image");
+        row.appendChild(image);
+    });
 
     // hover actions: copy + edit
     const actions = document.createElement("div");
@@ -288,8 +418,9 @@ function addUserMessage(text,messageId = null){
     actions.appendChild(copyBtn);
     actions.appendChild(editBtn);
 
-    row.appendChild(bubble);
-    row.appendChild(actions);
+    if(text){
+        row.appendChild(actions);
+    }
     chatBox.appendChild(row);
 }
 
@@ -692,7 +823,70 @@ if(document.querySelectorAll(".mode-button").length){
 
 setMode(currentMode);
 
-async function sendToServer(text){
+async function showStreamingReply(res){
+    const row = document.createElement("div");
+    row.classList.add("message-row","assistant-row");
+
+    const content = document.createElement("div");
+    content.classList.add("assistant-content");
+
+    const output = document.createElement("p");
+    content.appendChild(output);
+    row.appendChild(content);
+    chatBox.appendChild(row);
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let reply = "";
+    let result = null;
+    let error = null;
+
+    function processEvent(eventText){
+        const dataLine = eventText
+            .split("\n")
+            .find(line=>line.startsWith("data:"));
+        if(!dataLine) return;
+
+        const data = JSON.parse(dataLine.slice(5).trim());
+        if(data.token){
+            reply += data.token;
+            output.textContent = reply;
+            scrollToBottom();
+        }
+        if(data.done) result = data;
+        if(data.error) error = data.error;
+    }
+
+    try{
+        while(true){
+            const chunk = await reader.read();
+            buffer += decoder.decode(chunk.value || new Uint8Array(), {
+                stream: !chunk.done
+            }).replace(/\r\n/g,"\n");
+
+            let boundary = buffer.indexOf("\n\n");
+            while(boundary !== -1){
+                processEvent(buffer.slice(0,boundary));
+                buffer = buffer.slice(boundary + 2);
+                boundary = buffer.indexOf("\n\n");
+            }
+
+            if(chunk.done) break;
+        }
+
+        if(buffer.trim()){
+            processEvent(buffer);
+        }
+    }catch(err){
+        error = "Error: the streamed reply was interrupted.";
+    }
+
+    row.remove();
+    return {reply, result, error};
+}
+
+async function sendToServer(text,images = []){
     isSending = true;
     sendBtn.disabled = true;
 
@@ -706,9 +900,44 @@ async function sendToServer(text){
             },
             body:JSON.stringify({
                 message:text,
-                chat_id:currentChatId
+                chat_id:currentChatId,
+                stream:true,
+                images:images
             })
         });
+
+        if((res.headers.get("content-type") || "")
+            .includes("text/event-stream")){
+            const streamed = await showStreamingReply(res);
+            hideTyping();
+
+            if(streamed.error){
+                addAssistantMessage(streamed.error,true);
+            }else if(streamed.result){
+                currentChatId = streamed.result.chat_id || currentChatId;
+                if(streamed.result.user_message_id){
+                    const rows =
+                        document.querySelectorAll(".message-row.user");
+                    const lastUserRow = rows[rows.length - 1];
+                    if(lastUserRow){
+                        lastUserRow.dataset.messageId =
+                            streamed.result.user_message_id;
+                    }
+                }
+                addAssistantMessage(streamed.reply);
+                if(currentChatId){
+                    loadChatHistory();
+                }
+            }else{
+                addAssistantMessage(
+                    "Error: the stream ended before the reply completed.",
+                    true
+                );
+            }
+
+            scrollToBottom();
+            return;
+        }
 
         const data = await res.json();
 
@@ -755,21 +984,27 @@ async function sendToServer(text){
 function sendMessage(){
     const text = messageInput.value.trim();
 
-    if(text === "" || isSending) return;
+    if((text === "" && pendingImages.length === 0) || isSending) return;
 
     stopSpeaking();
     welcomeScreen.classList.add("hidden");
     chatBox.classList.remove("hidden");
     typing.classList.remove("hidden");
 
-    addUserMessage(text);
+    const images = pendingImages.map(image=>image.dataUrl);
+    addUserMessage(text,null,images);
+    pendingImages = [];
+    renderAttachmentPreviews();
     messageInput.value = "";
+    if($("workPromptInput")){
+        $("workPromptInput").value = "";
+    }
     messageInput.style.height = "auto";
     updateSendState();
 
     scrollToBottom();
 
-    sendToServer(text);
+    sendToServer(text,images);
 }
 
 // ==============================================
@@ -779,7 +1014,8 @@ function sendMessage(){
 function updateSendState(){
     if(!sendBtn) return;
     sendBtn.disabled =
-        messageInput.value.trim() === "" || isSending;
+        (messageInput.value.trim() === "" && pendingImages.length === 0)
+        || isSending;
 }
 
 messageInput.addEventListener("input",()=>{
@@ -787,6 +1023,9 @@ messageInput.addEventListener("input",()=>{
     messageInput.style.height =
         Math.min(messageInput.scrollHeight,180) + "px";
 
+    if(currentMode === "work" && $("workPromptInput")){
+        $("workPromptInput").value = messageInput.value;
+    }
     updateSendState();
 });
 
@@ -810,6 +1049,34 @@ document.querySelectorAll(".suggestion").forEach(btn=>{
         sendMessage();
     });
 });
+
+document.querySelectorAll(".mini-suggestion").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+        messageInput.value = btn.dataset.prompt;
+        messageInput.dispatchEvent(new Event("input"));
+        sendMessage();
+    });
+});
+
+const workPromptInput = $("workPromptInput");
+if(workPromptInput){
+    workPromptInput.addEventListener("input",()=>{
+        messageInput.value = workPromptInput.value;
+        messageInput.dispatchEvent(new Event("input"));
+    });
+
+    workPromptInput.addEventListener("keydown",event=>{
+        if(event.key === "Enter"){
+            event.preventDefault();
+            sendMessage();
+        }
+    });
+}
+
+const workSendBtn = $("workSendBtn");
+if(workSendBtn){
+    workSendBtn.addEventListener("click",sendMessage);
+}
 
 // ==============================================
 // CONNECTION STATUS

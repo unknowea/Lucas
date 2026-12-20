@@ -9,6 +9,8 @@
           content="width=device-width, initial-scale=1.0">
 
     <title>Register • Lucas</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/lucas-mark.png') }}">
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/auth.css') }}">
@@ -33,7 +35,7 @@
 
         <div class="logo">
 
-            <div class="brand-mark">L</div>
+            <img class="brand-mark brand-mark-image" src="{{ url_for('static', filename='images/lucas-mark.png') }}" alt="">
 
             <h1>Lucas</h1>
 

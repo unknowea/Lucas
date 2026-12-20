@@ -185,6 +185,20 @@ textarea:hover::-webkit-scrollbar-thumb{
     font-weight:700;
 }
 
+.brand-mark-image{
+    object-fit:cover;
+    background:transparent;
+}
+
+.hero-logo{
+    width:min(220px, 55vw);
+    aspect-ratio:1;
+    object-fit:contain;
+    border-radius:18px;
+    box-shadow:0 12px 36px rgba(0,0,0,.32);
+    margin-bottom:18px;
+}
+
 .brand-mark.small{
     width:26px;
     height:26px;
@@ -669,12 +683,25 @@ textarea:hover::-webkit-scrollbar-thumb{
 
 .prompt-suggestion{
     flex:1;
+    width:100%;
+    min-width:0;
+    border:0;
     text-align:left;
     color:#dfe5ee;
     padding:12px 10px;
     font-size:14px;
+    font-family:inherit;
     border-radius:12px;
     background:transparent;
+    outline:none;
+}
+
+.prompt-suggestion::placeholder{
+    color:var(--text-secondary);
+}
+
+.prompt-suggestion:focus{
+    background:rgba(255,255,255,.04);
 }
 
 .prompt-meta{
@@ -793,6 +820,17 @@ textarea:hover::-webkit-scrollbar-thumb{
 
 .message-row.user{
     justify-content:flex-end;
+}
+
+.message-row.user.has-attachments{
+    flex-direction:column;
+    align-items:flex-end;
+}
+
+.attached-chat-image{
+    width:auto;
+    max-width:min(280px,75%);
+    max-height:280px;
 }
 
 /* user bubble */
@@ -1170,6 +1208,48 @@ body.light .edit-save{
 .input-wrap{
     width:100%;
     padding:6px 16px 14px;
+}
+
+.attachment-previews{
+    max-width:768px;
+    margin:0 auto;
+    padding:10px 4px 4px;
+    display:flex;
+    gap:10px;
+    overflow-x:auto;
+}
+
+.attachment-preview{
+    position:relative;
+    flex:0 0 64px;
+    width:64px;
+    height:64px;
+}
+
+.attachment-preview img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    border:1px solid var(--border);
+    border-radius:10px;
+}
+
+.attachment-remove{
+    position:absolute;
+    top:-6px;
+    right:-6px;
+    width:22px;
+    height:22px;
+    border-radius:50%;
+    background:var(--red);
+    color:#fff;
+    font-size:17px;
+    line-height:1;
+}
+
+.main.file-drop-active .input-box{
+    outline:2px dashed var(--accent);
+    outline-offset:3px;
 }
 
 .input-box{
@@ -1593,6 +1673,32 @@ body.settings-page{
     font-size:14px;
     min-width:160px;
     justify-content:flex-end;
+}
+
+.settings-form .setting-input{
+    width:280px;
+    box-sizing:border-box;
+}
+
+.settings-notice{
+    margin-bottom:12px;
+    padding:10px 12px;
+    border:1px solid rgba(80, 200, 120, .28);
+    border-radius:10px;
+    background:rgba(80, 200, 120, .08);
+    color:#bfe8cb;
+    font-size:13px;
+}
+
+.setting-save{
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:10px;
+    background:#dfe5ee;
+    color:#17191c;
+    font-size:14px;
+    font-weight:600;
+    padding:9px 14px;
+    cursor:pointer;
 }
 
 .setting-select,

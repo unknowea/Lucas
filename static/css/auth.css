@@ -84,6 +84,11 @@ body{
     font-weight:700;
 }
 
+.brand-mark-image{
+    object-fit:cover;
+    background:transparent;
+}
+
 .logo h1{
     color:var(--text);
     font-size:22px;

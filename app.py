@@ -1,9 +1,11 @@
-from flask import Flask, render_template, request, jsonify, redirect, session
+from flask import Flask, Response, render_template, request, jsonify, redirect, session, stream_with_context
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
 import ollama
+import base64
 import json
+import re
 import urllib.request
 import urllib.error
 import urllib.parse
@@ -14,6 +16,30 @@ import os
 app = Flask(__name__)
 
 app.secret_key = "bezagpt_secret_key"
+app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
+
+
+def load_env_file():
+    env_path = os.path.join(app.root_path, ".env")
+    if not os.path.exists(env_path):
+        return
+
+    try:
+        with open(env_path, "r", encoding="utf-8") as env_file:
+            for raw_line in env_file:
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                name, value = line.split("=", 1)
+                name = name.strip()
+                value = value.strip().strip("\"").strip("'")
+                if name and name not in os.environ:
+                    os.environ[name] = value
+    except OSError:
+        pass
+
+
+load_env_file()
 
 
 database_url = os.getenv("DATABASE_URL")
@@ -33,6 +59,11 @@ ollama_model = os.getenv(
     "OLLAMA_MODEL",
     "qwen3-coder:480b-cloud" if os.getenv("VERCEL") else "qwen2.5-coder:3b"
 )
+
+chat_provider = os.getenv("CHAT_PROVIDER", "ollama").lower()
+openrouter_api_key = os.getenv("OPENROUTER_API_KEY")
+openrouter_host = os.getenv("OPENROUTER_HOST", "https://openrouter.ai/api/v1")
+openrouter_model = os.getenv("OPENROUTER_MODEL", "openai/gpt-4o-mini")
 
 ollama_headers = {}
 if ollama_api_key:
@@ -170,13 +201,112 @@ def settings_page(section=None):
     ]
 
     selected = section if section in valid_sections else "general"
+    selected_provider = request.args.get("provider", chat_provider).lower()
+    if selected_provider not in ("ollama", "openrouter"):
+        selected_provider = chat_provider
 
     return render_template(
         "settings.html",
         current_user=user,
         section=selected,
-        sections=valid_sections
+        sections=valid_sections,
+        chat_provider=selected_provider,
+        provider_api_configured=bool(
+            openrouter_api_key if selected_provider == "openrouter" else ollama_api_key
+        ),
+        provider_host=(
+            openrouter_host if selected_provider == "openrouter" else ollama_host
+        ),
+        provider_model=(
+            openrouter_model if selected_provider == "openrouter" else ollama_model
+        )
     )
+
+
+def save_env_values(values):
+    env_path = os.path.join(app.root_path, ".env")
+    existing = {}
+
+    if os.path.exists(env_path):
+        with open(env_path, "r", encoding="utf-8") as env_file:
+            for raw_line in env_file:
+                line = raw_line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    name, value = line.split("=", 1)
+                    existing[name.strip()] = value.strip()
+
+    existing.update(values)
+
+    with open(env_path, "w", encoding="utf-8") as env_file:
+        for name, value in existing.items():
+            env_file.write(f"{name}={value}\n")
+
+
+@app.route("/settings/connections/save", methods=["POST"])
+def save_connection_settings():
+    if "user_id" not in session:
+        return redirect("/login")
+
+    global chat_provider, ollama_api_key, ollama_host, ollama_model
+    global openrouter_api_key, openrouter_host, openrouter_model
+    global ollama_headers, ollama_client
+
+    selected_provider = (request.form.get("chat_provider") or "ollama").lower()
+    if selected_provider not in ("ollama", "openrouter"):
+        return "Unsupported chat provider", 400
+
+    api_key = (request.form.get("provider_api_key") or "").strip()
+    host = (request.form.get("provider_host") or "").strip()
+    model = (request.form.get("provider_model") or "").strip()
+    if any("\n" in value or "\r" in value for value in (api_key, host, model)):
+        return "Invalid API settings", 400
+
+    if selected_provider == "openrouter":
+        host = host or openrouter_host
+        if urllib.parse.urlparse(host).hostname != "openrouter.ai":
+            return "OpenRouter host must be https://openrouter.ai/api/v1", 400
+        if api_key:
+            openrouter_api_key = api_key
+        openrouter_host = host.rstrip("/")
+        if model:
+            openrouter_model = model
+        values = {
+            "CHAT_PROVIDER": "openrouter",
+            "OPENROUTER_HOST": openrouter_host,
+            "OPENROUTER_MODEL": openrouter_model
+        }
+        if api_key:
+            values["OPENROUTER_API_KEY"] = api_key
+    else:
+        host = host or ollama_host
+        if api_key:
+            ollama_api_key = api_key
+        ollama_host = host
+        if model:
+            ollama_model = model
+        values = {
+            "CHAT_PROVIDER": "ollama",
+            "OLLAMA_HOST": ollama_host,
+            "OLLAMA_MODEL": ollama_model
+        }
+        if api_key:
+            values["OLLAMA_API_KEY"] = api_key
+
+    chat_provider = selected_provider
+
+    save_env_values(values)
+    os.environ.update(values)
+
+    ollama_headers = {}
+    if ollama_api_key:
+        ollama_headers["Authorization"] = "Bearer " + ollama_api_key
+
+    ollama_client = ollama.Client(
+        host=ollama_host,
+        headers=ollama_headers or None
+    )
+
+    return redirect("/settings/connections?saved=1")
 
 
 # ================= REGISTER =================
@@ -323,18 +453,166 @@ def get_fallback_reply(text):
     )
 
 
-def ask_model(text, system_prompt=SYSTEM_PROMPT):
+def build_user_message(text, images, provider):
+    if provider == "openrouter" and images:
+        content = []
+        if text:
+            content.append({"type": "text", "text": text})
+        for image in images:
+            encoded = base64.b64encode(image["data"]).decode("ascii")
+            content.append({
+                "type": "image_url",
+                "image_url": {
+                    "url": "data:"
+                    + image["mime_type"]
+                    + ";base64,"
+                    + encoded
+                }
+            })
+        return {"role": "user", "content": content}
+
+    message = {"role": "user", "content": text}
+    if images:
+        message["images"] = [image["data"] for image in images]
+    return message
+
+
+def decode_chat_images(raw_images):
+    if not isinstance(raw_images, list) or len(raw_images) > 4:
+        raise ValueError("Attach up to 4 images at a time.")
+
+    images = []
+    total_size = 0
+    pattern = re.compile(
+        r"^data:(image/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$"
+    )
+    for raw_image in raw_images:
+        if not isinstance(raw_image, str):
+            raise ValueError("One of the attached images is invalid.")
+        match = pattern.fullmatch(raw_image)
+        if not match:
+            raise ValueError("Use PNG, JPEG, WebP, or GIF images.")
+        try:
+            image_data = base64.b64decode(match.group(2), validate=True)
+        except ValueError as exc:
+            raise ValueError("One of the attached images is invalid.") from exc
+        total_size += len(image_data)
+        if total_size > 8 * 1024 * 1024:
+            raise ValueError("Attached images must total 8 MB or less.")
+        images.append({
+            "mime_type": match.group(1),
+            "data": image_data
+        })
+    return images
+
+
+def ask_model(text, system_prompt=SYSTEM_PROMPT, images=None):
+    images = images or []
+    if chat_provider == "openrouter":
+        if not openrouter_api_key:
+            raise RuntimeError(
+                "OpenRouter API key is missing. Add it in Settings → Connections."
+            )
+
+        payload = json.dumps({
+            "model": openrouter_model,
+            "max_tokens": 4096,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                build_user_message(text, images, "openrouter")
+            ]
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            openrouter_host.rstrip("/") + "/chat/completions",
+            data=payload,
+            headers={
+                "Authorization": "Bearer " + openrouter_api_key,
+                "Content-Type": "application/json",
+                "HTTP-Referer": "http://localhost",
+                "X-Title": "Lucas"
+            },
+            method="POST"
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=60) as response:
+                result = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")
+            raise RuntimeError(
+                "OpenRouter request failed (HTTP "
+                + str(exc.code)
+                + "): "
+                + detail[:500]
+            ) from exc
+
+        try:
+            return result["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise RuntimeError("OpenRouter returned an unexpected response.") from exc
+
     try:
         response = ollama_client.chat(
             model=ollama_model,
             messages=[
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": text}
+                build_user_message(text, images, "ollama")
             ]
         )
         return response["message"]["content"]
     except Exception:
         return get_fallback_reply(text)
+
+
+def stream_openrouter_model(text, system_prompt=SYSTEM_PROMPT, images=None):
+    if not openrouter_api_key:
+        raise RuntimeError(
+            "OpenRouter API key is missing. Add it in Settings → Connections."
+        )
+
+    payload = json.dumps({
+        "model": openrouter_model,
+        "max_tokens": 4096,
+        "stream": True,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            build_user_message(text, images or [], "openrouter")
+        ]
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        openrouter_host.rstrip("/") + "/chat/completions",
+        data=payload,
+        headers={
+            "Authorization": "Bearer " + openrouter_api_key,
+            "Content-Type": "application/json",
+            "HTTP-Referer": "http://localhost",
+            "X-Title": "Lucas"
+        },
+        method="POST"
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=120) as response:
+            for raw_line in response:
+                line = raw_line.decode("utf-8").strip()
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    break
+                event = json.loads(data)
+                choices = event.get("choices") or []
+                if choices:
+                    token = (choices[0].get("delta") or {}).get("content")
+                    if token:
+                        yield token
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(
+            "OpenRouter request failed (HTTP "
+            + str(exc.code)
+            + "): "
+            + detail[:500]
+        ) from exc
 
 
 @app.route("/chat", methods=["POST"])
@@ -343,10 +621,17 @@ def chat():
 
     try:
 
-        data=request.json
+        data=request.get_json(silent=True) or {}
 
-
-        text=data["message"]
+        text=(data.get("message") or "").strip()
+        try:
+            images = decode_chat_images(data.get("images") or [])
+        except ValueError as exc:
+            return jsonify({"reply": "Error: " + str(exc)}), 400
+        if not text and not images:
+            return jsonify({"reply": "Error: enter a message or attach an image."}), 400
+        if not text:
+            text = "Please describe the attached image."
 
         chat_id=data.get("chat_id")
 
@@ -387,12 +672,12 @@ def chat():
         )
 
         db.session.add(user_message)
-
         db.session.commit()
+        user_message_id = user_message.id
 
 
         # image generation requests are handled directly
-        if detect_image_request(text):
+        if not images and detect_image_request(text):
 
             image_path = generate_image(
                 build_image_prompt(text)
@@ -418,11 +703,51 @@ def chat():
             })
 
 
+        if data.get("stream") and chat_provider == "openrouter":
+            def generate_stream():
+                parts = []
+                try:
+                    for part in stream_openrouter_model(
+                        text, SYSTEM_PROMPT, images
+                    ):
+                        parts.append(part)
+                        yield "data: " + json.dumps({"token": part}) + "\n\n"
+
+                    reply = "".join(parts)
+                    assistant_message = Message(
+                        chat_id=chat_id,
+                        role="assistant",
+                        content=reply
+                    )
+                    db.session.add(assistant_message)
+                    db.session.flush()
+                    assistant_message_id = assistant_message.id
+                    db.session.commit()
+                    yield "data: " + json.dumps({
+                        "done": True,
+                        "chat_id": chat_id,
+                        "user_message_id": user_message_id,
+                        "assistant_message_id": assistant_message_id
+                    }) + "\n\n"
+                except Exception as exc:
+                    db.session.rollback()
+                    yield "data: " + json.dumps({
+                        "error": "Error: " + str(exc)
+                    }) + "\n\n"
+
+            return Response(
+                stream_with_context(generate_stream()),
+                mimetype="text/event-stream",
+                headers={
+                    "Cache-Control": "no-cache",
+                    "X-Accel-Buffering": "no"
+                }
+            )
 
 
 
         try:
-            reply = ask_model(text, SYSTEM_PROMPT)
+            reply = ask_model(text, SYSTEM_PROMPT, images)
         except Exception as exc:
             message = str(exc).lower()
             if "connect" in message or "ollama" in message or "failed to connect" in message or "not found" in message:

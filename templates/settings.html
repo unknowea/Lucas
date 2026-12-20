@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Settings • Lucas</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/lucas-mark.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -100,6 +102,65 @@
                     <div class="settings-row"><div class="settings-row-main"><strong>Fast answers</strong><span>ChatGPT can sometimes use its general knowledge to fast answer.</span></div><div class="settings-value"><span class="toggle on"></span></div></div>
                     <div class="settings-row"><div class="settings-row-main"><strong>Custom instructions</strong></div><div class="settings-value"><span class="setting-input" style="min-width:340px;">Take a forward-thinking view.</span></div></div>
                 </div>
+            {% elif section == 'connections' %}
+                <div class="settings-header">Connections</div>
+                {% if request.args.get('saved') %}
+                    <div class="settings-notice">Chat API settings saved.</div>
+                {% endif %}
+                <form method="post" action="/settings/connections/save" class="settings-card settings-form">
+                    <div class="settings-row">
+                        <div class="settings-row-main">
+                            <strong>Chat provider</strong>
+                            <span>Choose which API Lucas uses for chat replies.</span>
+                        </div>
+                        <div class="settings-value">
+                            <select class="setting-input" name="chat_provider" onchange="window.location.href='/settings/connections?provider='+this.value">
+                                <option value="ollama" {{ 'selected' if chat_provider == 'ollama' else '' }}>Ollama</option>
+                                <option value="openrouter" {{ 'selected' if chat_provider == 'openrouter' else '' }}>OpenRouter</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="settings-row">
+                        <div class="settings-row-main">
+                            <strong>{{ 'OpenRouter' if chat_provider == 'openrouter' else 'Ollama' }} API key</strong>
+                            <span>{% if provider_api_configured %}Configured. Paste a new key to replace it.{% elif chat_provider == 'openrouter' %}Paste your OpenRouter key from openrouter.ai/keys.{% else %}Optional for Ollama Cloud. Leave blank for local Ollama.{% endif %}</span>
+                        </div>
+                        <div class="settings-value">
+                            <input class="setting-input" type="password" name="provider_api_key" autocomplete="off" placeholder="Paste your {{ 'OpenRouter' if chat_provider == 'openrouter' else 'Ollama' }} API key">
+                        </div>
+                    </div>
+                    <div class="settings-row">
+                        <div class="settings-row-main">
+                            <strong>Chat model</strong>
+                            <span>OpenRouter model IDs are listed on openrouter.ai/models.</span>
+                        </div>
+                        <div class="settings-value">
+                            <input class="setting-input" type="text" name="provider_model" value="{{ provider_model }}">
+                        </div>
+                    </div>
+                    {% if chat_provider == 'ollama' %}
+                    <div class="settings-row">
+                        <div class="settings-row-main">
+                            <strong>Ollama host</strong>
+                            <span>Local Ollama or Ollama Cloud endpoint.</span>
+                        </div>
+                        <div class="settings-value">
+                            <input class="setting-input" type="url" name="provider_host" value="{{ provider_host }}">
+                        </div>
+                    </div>
+                    {% else %}
+                        <input type="hidden" name="provider_host" value="{{ provider_host }}">
+                    {% endif %}
+                    <div class="settings-row">
+                        <div class="settings-row-main">
+                            <strong>Save configuration</strong>
+                            <span>The key is stored in the local <code>.env</code> file and is never sent to the browser chat client.</span>
+                        </div>
+                        <div class="settings-value">
+                            <button class="setting-save" type="submit">Save API settings</button>
+                        </div>
+                    </div>
+                </form>
             {% else %}
                 <div class="settings-header">{{ section|title }}</div>
                 <div class="settings-card">

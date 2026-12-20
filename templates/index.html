@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lucas</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/lucas-mark.png') }}">
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
@@ -26,7 +28,7 @@
 
         <div class="sidebar-header">
             <div class="brand">
-                <div class="brand-mark">L</div>
+                <img class="brand-mark brand-mark-image" src="{{ url_for('static', filename='images/lucas-mark.png') }}" alt="">
                 <span>Lucas</span>
             </div>
 
@@ -184,17 +186,18 @@
                     </div>
 
                     <div class="welcome-prompt-row">
-                        <button class="round-button compact" type="button" aria-label="Add tool">
+                        <button class="round-button compact" id="welcomePlusBtn" type="button" aria-label="Add tool">
                             <span class="material-symbols-rounded">add</span>
                         </button>
 
-                        <button class="prompt-suggestion" type="button" data-prompt="Ask for approval">
-                            Ask for approval
-                        </button>
+                        <input class="prompt-suggestion"
+                               id="workPromptInput"
+                               type="text"
+                               placeholder="Ask Lucas to help with a task..."
+                               aria-label="Work prompt">
 
                         <div class="prompt-meta">
-                            <span class="meta-badge">5.6 Terra Medium</span>
-                            <button class="icon-button small" type="button" aria-label="Send">
+                            <button class="icon-button small" id="workSendBtn" type="button" aria-label="Send prompt">
                                 <span class="material-symbols-rounded">arrow_upward</span>
                             </button>
                         </div>
@@ -218,8 +221,7 @@
             </div>
 
             <div class="welcome-stage welcome-stage-chat">
-                <div class="hero-mark">L</div>
-                <h1>Lucas</h1>
+                <img class="hero-logo" src="{{ url_for('static', filename='images/lucas-logo.png') }}" alt="Lucas logo">
                 <p>How can I help you today?</p>
 
                 <div class="suggestions">
@@ -415,6 +417,7 @@
 
             </div>
 
+            <div class="attachment-previews hidden" id="attachmentPreviews"></div>
 
             <div class="warnings">
 
@@ -445,6 +448,7 @@
     <input id="fileInput"
            type="file"
            hidden
+           accept="image/png,image/jpeg,image/webp,image/gif"
            multiple>
 
 
