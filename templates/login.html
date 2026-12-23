@@ -64,10 +64,10 @@
             action="/login">
 
             <input
-                type="email"
+                type="text"
                 name="email"
-                placeholder="Email"
-                autocomplete="email"
+                placeholder="Email or username"
+                autocomplete="username"
                 required>
 
             <input
@@ -86,10 +86,8 @@
 
         </form>
 
-        <p class="alert alert-error hidden"
-           id="authError">
-
-        </p>
+        <p class="alert alert-error {{ 'hidden' if not error else '' }}"
+           id="authError">{{ error or '' }}</p>
 
         <div class="divider">
 

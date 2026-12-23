@@ -1004,6 +1004,64 @@ body.light .edit-save{
     font-size:14px;
 }
 
+.code-block{
+    margin:12px 0;
+    overflow:hidden;
+    border:1px solid var(--border);
+    border-radius:12px;
+    background:#0d0d0d;
+}
+
+.code-block-toolbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:8px 12px;
+    border-bottom:1px solid var(--border);
+    color:var(--text-secondary);
+    font-size:12px;
+}
+
+.code-block-actions{
+    display:flex;
+    gap:6px;
+}
+
+.code-block-actions button{
+    padding:5px 9px;
+    border:1px solid var(--border);
+    border-radius:7px;
+    color:var(--text);
+    font-size:12px;
+}
+
+.code-block-actions button:hover{
+    background:var(--hover);
+}
+
+.assistant-content .code-block pre{
+    margin:0;
+    max-height:560px;
+    overflow:auto;
+    border:0;
+    border-radius:0;
+}
+
+.code-block pre code{
+    display:block;
+    white-space:pre;
+}
+
+.code-preview{
+    display:block;
+    width:100%;
+    height:360px;
+    border:0;
+    border-top:1px solid var(--border);
+    background:#fff;
+}
+
 /* generated images in chat */
 .chat-image{
     display:block;

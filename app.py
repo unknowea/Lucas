@@ -1,5 +1,6 @@
 from flask import Flask, Response, render_template, request, jsonify, redirect, session, stream_with_context
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import inspect
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
 import ollama
@@ -15,7 +16,6 @@ import os
 
 app = Flask(__name__)
 
-app.secret_key = "bezagpt_secret_key"
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 
 
@@ -41,8 +41,11 @@ def load_env_file():
 
 load_env_file()
 
+app.secret_key = os.getenv("SECRET_KEY") or "bezagpt_secret_key"
 
 database_url = os.getenv("DATABASE_URL")
+if database_url and database_url.startswith("postgres://"):
+    database_url = "postgresql://" + database_url[len("postgres://"):]
 if not database_url:
     database_url = "sqlite:////tmp/bezagpt.db" if os.getenv("VERCEL") else "sqlite:///bezagpt.db"
 
@@ -158,15 +161,18 @@ class Message(db.Model):
 @app.route("/")
 def home():
 
-    if "user_id" not in session:
-        return redirect("/login")
-
-    user = User.query.get(session["user_id"])
-    if not user:
+    if "user_id" in session:
+        user = User.query.get(session["user_id"])
+        if user:
+            return render_template("index.html", current_user=user)
         session.clear()
-        return redirect("/login")
 
-    return render_template("index.html", current_user=user)
+    return render_template(
+        "landing.html",
+        persistence_warning=bool(
+            os.getenv("VERCEL") and not os.getenv("DATABASE_URL")
+        )
+    )
 
 
 @app.route("/settings")
@@ -362,19 +368,27 @@ def login():
 
     if request.method == "POST":
 
-        email = request.form.get("email", "").strip().lower()
+        identifier = request.form.get("email", "").strip()
+        normalized_identifier = identifier.lower()
         password = request.form.get("password", "")
 
-        user = User.query.filter_by(email=email).first()
+        user = User.query.filter(
+            db.func.lower(User.email) == normalized_identifier
+        ).first()
 
         if not user:
-            user = User.query.filter_by(username=email).first()
+            user = User.query.filter(
+                db.func.lower(User.username) == normalized_identifier
+            ).first()
 
         if user and check_password_hash(user.password, password):
             session["user_id"] = user.id
             return redirect("/")
 
-        return "Wrong email or password"
+        return render_template(
+            "login.html",
+            error="Wrong email or password"
+        ), 401
 
     return render_template("login.html")
 
@@ -1273,22 +1287,24 @@ with app.app_context():
     db.create_all()
 
     # add email column for older databases
+    columns = {
+        column["name"] for column in inspect(db.engine).get_columns("user")
+    }
     with db.engine.connect() as conn:
-        cols = conn.execute(
-            db.text("PRAGMA table_info(user)")
-        ).fetchall()
-        if "email" not in [c[1] for c in cols]:
+        if "email" not in columns:
             conn.execute(
-                db.text("ALTER TABLE user ADD COLUMN email VARCHAR(200)")
+                db.text('ALTER TABLE "user" ADD COLUMN email VARCHAR(200)')
             )
             conn.commit()
-        if "display_name" not in [c[1] for c in cols]:
+        if "display_name" not in columns:
             conn.execute(
-                db.text("ALTER TABLE user ADD COLUMN display_name VARCHAR(200)")
+                db.text(
+                    'ALTER TABLE "user" ADD COLUMN display_name VARCHAR(200)'
+                )
             )
             conn.commit()
         conn.execute(
-            db.text("UPDATE user SET display_name = username "
+            db.text('UPDATE "user" SET display_name = username '
                     "WHERE display_name IS NULL")
         )
         conn.commit()

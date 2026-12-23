@@ -701,6 +701,143 @@ function addAssistantMessage(text,isError = false){
     chatBox.appendChild(row);
 }
 
+function makePreviewDocument(source,language){
+    if(language === "htm") language = "html";
+
+    const policy = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'\">";
+
+    if(language === "html"){
+        const head = /<head\b[^>]*>/i;
+        if(head.test(source)){
+            return source.replace(head,match=>match + policy);
+        }
+        return "<!doctype html><html><head>" + policy
+            + "</head><body>" + source + "</body></html>";
+    }
+
+    if(language === "css"){
+        return "<!doctype html><html><head>" + policy
+            + "<style>" + source
+            + "</style></head><body></body></html>";
+    }
+
+    const safeSource = JSON.stringify(source).replace(/</g,"\\u003c");
+    return "<!doctype html><html><head>" + policy
+        + "</head><body><script>const source=" + safeSource
+        + ";const script=document.createElement('script');"
+        + "script.textContent=source;document.body.appendChild(script);"
+        + "</script></body></html>";
+}
+
+function addCodeBlock(source,container){
+    const supportedExtensions = {
+        html:"html",
+        htm:"html",
+        css:"css",
+        js:"js",
+        javascript:"js",
+        jsx:"jsx",
+        ts:"ts",
+        typescript:"ts",
+        tsx:"tsx",
+        py:"py",
+        python:"py",
+        json:"json",
+        sh:"sh",
+        bash:"sh",
+        sql:"sql",
+        txt:"txt"
+    };
+    const trimmed = source.replace(/^\r?\n|\r?\n$/g,"");
+    const firstLine = trimmed.match(/^([a-z0-9_+#.-]+)\r?\n/i);
+    const candidateLanguage = firstLine
+        ? firstLine[1].toLowerCase()
+        : "";
+    const language = supportedExtensions[candidateLanguage]
+        ? candidateLanguage
+        : (/^\s*(<!doctype html|<html\b)/i.test(trimmed) ? "html" : "");
+    const codeText = supportedExtensions[candidateLanguage]
+        ? trimmed.slice(firstLine[0].length)
+        : trimmed;
+
+    const block = document.createElement("div");
+    block.classList.add("code-block");
+
+    const toolbar = document.createElement("div");
+    toolbar.classList.add("code-block-toolbar");
+
+    const label = document.createElement("span");
+    label.textContent = language || "Code";
+    toolbar.appendChild(label);
+
+    const actions = document.createElement("div");
+    actions.classList.add("code-block-actions");
+
+    const code = document.createElement("code");
+    code.textContent = codeText;
+
+    const copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.textContent = "Copy";
+    copyButton.addEventListener("click",()=>{
+        navigator.clipboard.writeText(code.textContent)
+            .then(()=>showToast("Code copied"))
+            .catch(()=>showToast("Could not copy code"));
+    });
+    actions.appendChild(copyButton);
+
+    const downloadButton = document.createElement("button");
+    downloadButton.type = "button";
+    downloadButton.textContent = "Download";
+    downloadButton.addEventListener("click",()=>{
+        const extension = supportedExtensions[language] || "txt";
+        const file = new Blob([codeText],{type:"text/plain;charset=utf-8"});
+        const url = URL.createObjectURL(file);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "lucas-code." + extension;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
+    actions.appendChild(downloadButton);
+
+    const canPreview = ["html","htm","css","js","javascript"].includes(language);
+    if(canPreview){
+        const runButton = document.createElement("button");
+        runButton.type = "button";
+        runButton.textContent = "Run";
+        let preview = null;
+        runButton.addEventListener("click",()=>{
+            if(preview){
+                preview.remove();
+                preview = null;
+                runButton.textContent = "Run";
+                return;
+            }
+
+            preview = document.createElement("iframe");
+            preview.classList.add("code-preview");
+            preview.title = "Sandboxed code preview";
+            preview.setAttribute("sandbox","allow-scripts");
+            preview.referrerPolicy = "no-referrer";
+            preview.srcdoc = makePreviewDocument(codeText,language);
+            block.appendChild(preview);
+            runButton.textContent = "Close";
+        });
+        actions.appendChild(runButton);
+    }
+
+    toolbar.appendChild(actions);
+
+    const pre = document.createElement("pre");
+    pre.appendChild(code);
+    block.appendChild(toolbar);
+    block.appendChild(pre);
+    container.appendChild(block);
+}
+
 // very small markdown: **bold**, `code`, ```blocks```
 function renderSimpleMarkdown(text,container){
     const parts = String(text).split(/```/);
@@ -708,12 +845,7 @@ function renderSimpleMarkdown(text,container){
     parts.forEach((part,index)=>{
 
         if(index % 2 === 1){
-            // code block
-            const pre = document.createElement("pre");
-            const code = document.createElement("code");
-            code.textContent = part.replace(/^\w*\n/,"");
-            pre.appendChild(code);
-            container.appendChild(pre);
+            addCodeBlock(part,container);
             return;
         }
 
