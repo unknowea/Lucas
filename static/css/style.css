@@ -1748,6 +1748,12 @@ body.settings-page{
     font-size:13px;
 }
 
+.settings-warning{
+    border-color:rgba(255, 190, 75, .35);
+    background:rgba(255, 190, 75, .08);
+    color:#ffe0a6;
+}
+
 .setting-save{
     border:1px solid rgba(255,255,255,.12);
     border-radius:10px;

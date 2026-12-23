@@ -225,7 +225,8 @@ def settings_page(section=None):
         ),
         provider_model=(
             openrouter_model if selected_provider == "openrouter" else ollama_model
-        )
+        ),
+        is_vercel=bool(os.getenv("VERCEL"))
     )
 
 
@@ -252,6 +253,9 @@ def save_env_values(values):
 def save_connection_settings():
     if "user_id" not in session:
         return redirect("/login")
+
+    if os.getenv("VERCEL"):
+        return redirect("/settings/connections", code=303)
 
     global chat_provider, ollama_api_key, ollama_host, ollama_model
     global openrouter_api_key, openrouter_host, openrouter_model

@@ -107,6 +107,14 @@
                 {% if request.args.get('saved') %}
                     <div class="settings-notice">Chat API settings saved.</div>
                 {% endif %}
+                {% if is_vercel %}
+                    <div class="settings-notice settings-warning">
+                        Vercel does not allow this app to save environment variables. Configure
+                        <code>CHAT_PROVIDER</code>, <code>OPENROUTER_API_KEY</code>,
+                        <code>OPENROUTER_HOST</code>, and <code>OPENROUTER_MODEL</code> in
+                        your Vercel project settings, then redeploy.
+                    </div>
+                {% else %}
                 <form method="post" action="/settings/connections/save" class="settings-card settings-form">
                     <div class="settings-row">
                         <div class="settings-row-main">
@@ -161,6 +169,7 @@
                         </div>
                     </div>
                 </form>
+                {% endif %}
             {% else %}
                 <div class="settings-header">{{ section|title }}</div>
                 <div class="settings-card">
