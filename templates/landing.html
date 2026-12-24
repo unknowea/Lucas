@@ -10,25 +10,33 @@
 <body>
     <header class="landing-header">
         <a class="landing-brand" href="/" aria-label="Lucas home">
-            <span>Lucas</span>
+            <img src="{{ url_for('static', filename='images/lucas-mark.png') }}" alt="">
+            <span class="brand-copy">
+                <strong>Lucas</strong>
+                <small>A little help for big ideas</small>
+            </span>
         </a>
         <nav class="landing-nav" aria-label="Main navigation">
-            <a class="landing-nav-link" href="#how-it-helps">How Lucas helps</a>
+            <a class="landing-nav-link" href="#what-you-can-do">Explore</a>
+            <a class="landing-nav-link" href="#how-it-works">How it works</a>
+            <a class="landing-nav-link" href="#about-lucas">About</a>
             <a class="landing-login-link" href="/login">Sign in</a>
+            <a class="landing-signup-link" href="/register">Get started</a>
         </nav>
     </header>
 
     <main class="landing-main">
         <section class="landing-copy">
-            <span class="landing-eyebrow">A CALMER PLACE TO THINK THINGS THROUGH</span>
-            <h1>Make room for<br><span>your next idea.</span></h1>
+            <span class="landing-eyebrow">YOUR THOUGHTS, A LITTLE CLEARER</span>
+            <h1>Think it through,<br><span>at your own pace.</span></h1>
             <p>
-                Bring a half-formed thought, a tricky question, or a plan you’re
-                ready to start. Lucas helps you sort it out and find a next step.
+                Some days you need an answer. Other days, just a place to start.
+                Bring Lucas whatever you’re working through and take it one step
+                at a time.
             </p>
             <div class="landing-actions">
-                <a class="landing-primary" href="/login">Open Lucas <span aria-hidden="true">→</span></a>
-                <a class="landing-secondary" href="/register">New here? Create an account</a>
+                <a class="landing-primary" href="/login">Start a conversation <span aria-hidden="true">→</span></a>
+                <a class="landing-secondary" href="#what-you-can-do">See what you can do</a>
             </div>
             {% if persistence_warning %}
                 <p class="storage-warning">
@@ -40,60 +48,113 @@
                     connection address).
                 </p>
             {% endif %}
-            <a class="scroll-cue" href="#how-it-helps">
-                <span>Take a look around</span>
+            <a class="scroll-cue" href="#what-you-can-do">
+                <span>There’s more to explore</span>
                 <span aria-hidden="true">↓</span>
             </a>
         </section>
 
         <aside class="landing-note-card" aria-label="A note about getting started">
-            <span class="note-overline">A SMALL REMINDER</span>
-            <p class="note-question">You don’t need to have it all figured out.</p>
-            <p class="note-answer">Start with what’s on your mind.</p>
+            <div class="conversation-label">
+                <span class="conversation-dot"></span>
+                <span>A thought to start with</span>
+            </div>
+            <p class="note-question">“I have an idea, but I’m not sure where to begin.”</p>
+            <p class="note-answer">That’s a good place to start.</p>
             <div class="note-rule"></div>
             <div class="note-footer">
-                <span>Curiosity is a good place to begin.</span>
-                <span>Bring the question. Find the next step.</span>
+                <span>No perfect prompt needed.</span>
+                <span>Just say what’s on your mind.</span>
             </div>
         </aside>
     </main>
 
-    <section class="help-section" id="how-it-helps" aria-labelledby="help-heading">
+    <section class="help-section" id="what-you-can-do" aria-labelledby="help-heading">
         <div class="help-inner">
-            <span class="landing-eyebrow">A HELPFUL PLACE TO BEGIN</span>
-            <h2 id="help-heading">Whatever’s on your mind,<br><span>start there.</span></h2>
+            <span class="landing-eyebrow">BRING THE EVERYDAY AND THE BIG IDEAS</span>
+            <h2 id="help-heading">A hand with the things<br><span>you’re figuring out.</span></h2>
             <p class="help-intro">
-                You don’t need special words or a perfect prompt. Just say what
-                you’re trying to do, and work it out one step at a time.
+                Lucas can help you explore a question, untangle a problem, or
+                make a little progress on something you care about.
             </p>
 
             <div class="help-cards">
                 <article class="help-card">
                     <span class="help-card-number">01</span>
-                    <h3>Learn something</h3>
-                    <p>Ask a question, untangle a difficult topic, or make a study plan that feels manageable.</p>
+                    <span class="help-card-icon" aria-hidden="true">✳</span>
+                    <h3>Understand</h3>
+                    <p>Get a clear explanation, explore a new subject, or work through a tricky question.</p>
                 </article>
                 <article class="help-card">
                     <span class="help-card-number">02</span>
+                    <span class="help-card-icon" aria-hidden="true">↗</span>
                     <h3>Make a plan</h3>
-                    <p>Turn a big idea into a few clear steps, whether you’re building, organizing, or starting fresh.</p>
+                    <p>Break a big goal into smaller steps and decide what you want to do next.</p>
                 </article>
                 <article class="help-card">
                     <span class="help-card-number">03</span>
+                    <span class="help-card-icon" aria-hidden="true">“</span>
                     <h3>Find the words</h3>
-                    <p>Draft a message, shape a story, or get past the blank page with a little back-and-forth.</p>
+                    <p>Draft a note, shape a story, or get a fresh start on a blank page.</p>
+                </article>
+                <article class="help-card">
+                    <span class="help-card-number">04</span>
+                    <span class="help-card-icon" aria-hidden="true">&lt;/&gt;</span>
+                    <h3>Build and create</h3>
+                    <p>Think through a project, write some code, or brainstorm a new possibility.</p>
                 </article>
             </div>
+        </div>
+    </section>
 
-            <a class="landing-primary help-cta" href="/login">
-                Come on in <span aria-hidden="true">→</span>
-            </a>
+    <section class="steps-section" id="how-it-works" aria-labelledby="steps-heading">
+        <div class="steps-inner">
+            <div class="steps-heading">
+                <span class="landing-eyebrow">NO SPECIAL FORMULA</span>
+                <h2 id="steps-heading">Just start where<br><span>you are.</span></h2>
+            </div>
+            <div class="steps-list">
+                <article class="step-item">
+                    <span>1</span>
+                    <div><h3>Say what’s on your mind</h3><p>A question, a goal, or even “I don’t know where to start.”</p></div>
+                </article>
+                <article class="step-item">
+                    <span>2</span>
+                    <div><h3>Work it out together</h3><p>Ask follow-ups, explore options, and shape the answer as you go.</p></div>
+                </article>
+                <article class="step-item">
+                    <span>3</span>
+                    <div><h3>Take your next step</h3><p>Leave with a clearer idea of what you want to do next.</p></div>
+                </article>
+            </div>
+        </div>
+        <a class="landing-primary help-cta" href="/login">
+            Start a conversation <span aria-hidden="true">→</span>
+        </a>
+    </section>
+
+    <section class="about-section" id="about-lucas" aria-labelledby="about-heading">
+        <div class="about-inner">
+            <img src="{{ url_for('static', filename='images/lucas-mark.png') }}" alt="" class="about-mark">
+            <div>
+                <span class="landing-eyebrow">A NOTE FROM THE MAKER</span>
+                <h2 id="about-heading">Made to make<br><span>thinking feel easier.</span></h2>
+                <p>
+                    Lucas is an AI assistant created to make learning, creating,
+                    and solving everyday problems feel a little more approachable.
+                </p>
+                <p class="about-credit">Founded by Beza Abera, Founder and CEO of Lucas AI.</p>
+            </div>
         </div>
     </section>
 
     <footer class="landing-footer">
-        <span>Beza Abera is the founder and CEO of Lucas AI.</span>
-        <span>Made for the things you’re figuring out.</span>
+        <a class="landing-brand footer-brand" href="/" aria-label="Lucas home">
+            <img src="{{ url_for('static', filename='images/lucas-mark.png') }}" alt="">
+            <span>Lucas</span>
+        </a>
+        <span>Made with care by Beza Abera.</span>
+        <a href="/login">Come on in <span aria-hidden="true">→</span></a>
     </footer>
 </body>
 </html>
