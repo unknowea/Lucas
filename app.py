@@ -2,7 +2,7 @@ from flask import Flask, Response, render_template, request, jsonify, redirect, 
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import inspect
 from werkzeug.security import generate_password_hash, check_password_hash
-from datetime import datetime
+from datetime import datetime, timedelta
 import ollama
 import base64
 import json
@@ -42,6 +42,9 @@ def load_env_file():
 load_env_file()
 
 app.secret_key = os.getenv("SECRET_KEY") or "bezagpt_secret_key"
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = bool(os.getenv("VERCEL"))
 
 database_url = os.getenv("DATABASE_URL")
 if database_url and database_url.startswith("postgres://"):
@@ -51,6 +54,23 @@ if not database_url:
 
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
+
+def persistent_account_storage_available():
+    return not os.getenv("VERCEL") or database_url.startswith(
+        ("postgresql://", "postgresql+psycopg2://")
+    )
+
+
+def chat_title_from_request(text):
+    title = re.sub(r"\s+", " ", (text or "")).strip()
+    if not title:
+        return "Image question"
+    if len(title) <= 60:
+        return title
+
+    shortened = title[:60].rsplit(" ", 1)[0].rstrip(".,;:!?")
+    return (shortened or title[:60].rstrip()) + "…"
 
 
 ollama_api_key = os.getenv("OLLAMA_API_KEY")
@@ -169,9 +189,7 @@ def home():
 
     return render_template(
         "landing.html",
-        persistence_warning=bool(
-            os.getenv("VERCEL") and not os.getenv("DATABASE_URL")
-        )
+        persistence_warning=not persistent_account_storage_available()
     )
 
 
@@ -325,7 +343,14 @@ def save_connection_settings():
 @app.route("/register", methods=["GET","POST"])
 def register():
 
+    persistence_warning = not persistent_account_storage_available()
+
     if request.method == "POST":
+        if persistence_warning:
+            return render_template(
+                "register.html",
+                persistence_warning=True
+            ), 503
 
         username = request.form.get("username", "").strip()
         email = request.form.get("email", "").strip().lower()
@@ -358,7 +383,10 @@ def register():
             db.session.rollback()
             return str(e)
 
-    return render_template("register.html")
+    return render_template(
+        "register.html",
+        persistence_warning=persistence_warning
+    )
 
 
 
@@ -369,6 +397,9 @@ def register():
 
 @app.route("/login", methods=["GET","POST"])
 def login():
+    remember_login_available = not (
+        os.getenv("VERCEL") and not os.getenv("SECRET_KEY")
+    )
 
     if request.method == "POST":
 
@@ -386,15 +417,30 @@ def login():
             ).first()
 
         if user and check_password_hash(user.password, password):
+            session.clear()
             session["user_id"] = user.id
+            session.permanent = (
+                request.form.get("remember_me") == "1"
+                and remember_login_available
+            )
             return redirect("/")
 
         return render_template(
             "login.html",
-            error="Wrong email or password"
+            error="Wrong email or password",
+            email_value=identifier,
+            remember_email=request.form.get("remember_email") == "1",
+            remember_login=request.form.get("remember_me") == "1",
+            remember_login_available=remember_login_available
         ), 401
 
-    return render_template("login.html")
+    return render_template(
+        "login.html",
+        email_value="",
+        remember_email=False,
+        remember_login=False,
+        remember_login_available=remember_login_available
+    )
 
 
 
@@ -662,7 +708,7 @@ def chat():
 
                 user_id=session["user_id"],
 
-                title=text[:40],
+                title=chat_title_from_request(text),
 
                 created_at=datetime.now().isoformat()
 
@@ -676,6 +722,14 @@ def chat():
 
             chat_id=chat.id
 
+        else:
+            existing_chat = Chat.query.filter_by(
+                id=chat_id,
+                user_id=session["user_id"]
+            ).first()
+            if existing_chat and existing_chat.title == "New Chat":
+                existing_chat.title = chat_title_from_request(text)
+                db.session.commit()
 
 
 
@@ -1065,7 +1119,7 @@ def google_login():
 
 
     try:
-        data = request.json
+        data = request.json or {}
 
         credential = data.get("credential")
 
@@ -1131,7 +1185,12 @@ def google_login():
             db.session.commit()
 
 
+        session.clear()
         session["user_id"] = user.id
+        session.permanent = (
+            bool(data.get("remember_me"))
+            and (not os.getenv("VERCEL") or bool(os.getenv("SECRET_KEY")))
+        )
 
         return jsonify({
             "ok": True,
@@ -1148,7 +1207,8 @@ def google_login():
 @app.route("/github_login", methods=["POST"])
 def github_login():
     try:
-        credential = (request.json or {}).get("credential")
+        data = request.json or {}
+        credential = data.get("credential")
 
         if not credential:
             return jsonify({"ok": False, "error": "missing credential"})
@@ -1197,7 +1257,12 @@ def github_login():
             user.display_name = name
             db.session.commit()
 
+        session.clear()
         session["user_id"] = user.id
+        session.permanent = (
+            bool(data.get("remember_me"))
+            and (not os.getenv("VERCEL") or bool(os.getenv("SECRET_KEY")))
+        )
         return jsonify({"ok": True, "username": user.username})
 
     except urllib.error.HTTPError:

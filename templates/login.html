@@ -67,6 +67,7 @@
                 type="text"
                 name="email"
                 placeholder="Email or username"
+                value="{{ email_value or '' }}"
                 autocomplete="username"
                 required>
 
@@ -76,6 +77,34 @@
                 placeholder="Password"
                 autocomplete="current-password"
                 required>
+
+            <label class="auth-option">
+                <input
+                    type="checkbox"
+                    id="rememberEmail"
+                    name="remember_email"
+                    value="1"
+                    {{ 'checked' if remember_email else '' }}>
+                <span>Remember this email or username</span>
+            </label>
+
+            <label class="auth-option">
+                <input
+                    type="checkbox"
+                    id="rememberMe"
+                    name="remember_me"
+                    value="1"
+                    {{ 'checked' if remember_login else '' }}
+                    {{ 'disabled' if not remember_login_available else '' }}>
+                <span>Keep me signed in for 30 days</span>
+            </label>
+
+            {% if not remember_login_available %}
+                <p class="auth-hint">
+                    To enable secure long-term sign-in, add a random
+                    <code>SECRET_KEY</code> environment variable in Vercel.
+                </p>
+            {% endif %}
 
             <button
                 type="submit">

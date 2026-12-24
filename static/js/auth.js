@@ -23,6 +23,57 @@ function hideAuthError(){
     }
 }
 
+const loginForm = document.querySelector('.auth-form[action="/login"]');
+const loginEmailInput = loginForm
+    ? loginForm.querySelector('input[name="email"]')
+    : null;
+const rememberEmailInput = document.getElementById("rememberEmail");
+const rememberLoginInput = document.getElementById("rememberMe");
+
+if(loginForm && loginEmailInput && rememberEmailInput){
+    try{
+        const rememberedEmail = window.localStorage.getItem(
+            "lucas.rememberedEmail"
+        );
+        if(rememberedEmail){
+            loginEmailInput.value = loginEmailInput.value || rememberedEmail;
+            rememberEmailInput.checked = true;
+        }
+    }catch(error){
+        showAuthError("Your browser could not save the remembered email.");
+    }
+
+    rememberEmailInput.addEventListener("change",()=>{
+        if(rememberEmailInput.checked){
+            return;
+        }
+        try{
+            window.localStorage.removeItem("lucas.rememberedEmail");
+        }catch(error){
+            showAuthError("Your browser could not remove the remembered email.");
+        }
+    });
+
+    loginForm.addEventListener("submit",()=>{
+        try{
+            if(rememberEmailInput.checked && loginEmailInput.value.trim()){
+                window.localStorage.setItem(
+                    "lucas.rememberedEmail",
+                    loginEmailInput.value.trim()
+                );
+            }else{
+                window.localStorage.removeItem("lucas.rememberedEmail");
+            }
+        }catch(error){
+            showAuthError("Your browser could not save the remembered email.");
+        }
+    });
+}
+
+function shouldRememberLogin(){
+    return Boolean(rememberLoginInput && rememberLoginInput.checked);
+}
+
 // ==============================================
 // FRIENDLY ERROR MESSAGES
 // ==============================================
@@ -92,7 +143,8 @@ if(googleBtn){
                     "Content-Type":"application/json"
                 },
                 body:JSON.stringify({
-                    credential:idToken
+                    credential:idToken,
+                    remember_me:shouldRememberLogin()
                 })
             });
 
@@ -144,7 +196,8 @@ if(githubBtn){
                     "Content-Type":"application/json"
                 },
                 body:JSON.stringify({
-                    credential:idToken
+                    credential:idToken,
+                    remember_me:shouldRememberLogin()
                 })
             });
 

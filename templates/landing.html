@@ -3,41 +3,97 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lucas — Your AI assistant</title>
+    <title>Lucas — A place to think things through</title>
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
 </head>
 <body>
     <header class="landing-header">
         <a class="landing-brand" href="/" aria-label="Lucas home">
-            <img src="{{ url_for('static', filename='images/lucas-mark.png') }}" alt="">
             <span>Lucas</span>
         </a>
-        <a class="landing-login-link" href="/login">Log in</a>
+        <nav class="landing-nav" aria-label="Main navigation">
+            <a class="landing-nav-link" href="#how-it-helps">How Lucas helps</a>
+            <a class="landing-login-link" href="/login">Sign in</a>
+        </nav>
     </header>
 
     <main class="landing-main">
         <section class="landing-copy">
-            <span class="landing-eyebrow">YOUR AI ASSISTANT</span>
-            <h1>Think bigger.<br><span>Build with Lucas.</span></h1>
-            <p>Get help with ideas, learning, writing, and code — all in one place.</p>
+            <span class="landing-eyebrow">A CALMER PLACE TO THINK THINGS THROUGH</span>
+            <h1>Make room for<br><span>your next idea.</span></h1>
+            <p>
+                Bring a half-formed thought, a tricky question, or a plan you’re
+                ready to start. Lucas helps you sort it out and find a next step.
+            </p>
             <div class="landing-actions">
-                <a class="landing-primary" href="/login">Log in to Lucas <span aria-hidden="true">→</span></a>
-                <a class="landing-secondary" href="/register">Create an account</a>
+                <a class="landing-primary" href="/login">Open Lucas <span aria-hidden="true">→</span></a>
+                <a class="landing-secondary" href="/register">New here? Create an account</a>
             </div>
             {% if persistence_warning %}
                 <p class="storage-warning">
-                    Account storage is not configured for this deployment. Add a persistent PostgreSQL
-                    <code>DATABASE_URL</code> in Vercel to keep accounts and chats between visits.
+                    <strong>Why can’t I create an account yet?</strong>
+                    Lucas needs a permanent database to save accounts and conversations.
+                    Vercel’s temporary storage can reset, so creating an account now could
+                    mean losing it later. The site owner needs to connect PostgreSQL in
+                    Vercel using a private <code>DATABASE_URL</code> (the database
+                    connection address).
                 </p>
             {% endif %}
+            <a class="scroll-cue" href="#how-it-helps">
+                <span>Take a look around</span>
+                <span aria-hidden="true">↓</span>
+            </a>
         </section>
 
-        <div class="landing-art">
-            <img src="{{ url_for('static', filename='images/lucas-logo.png') }}" alt="Lucas AI assistant logo">
-        </div>
+        <aside class="landing-note-card" aria-label="A note about getting started">
+            <span class="note-overline">A SMALL REMINDER</span>
+            <p class="note-question">You don’t need to have it all figured out.</p>
+            <p class="note-answer">Start with what’s on your mind.</p>
+            <div class="note-rule"></div>
+            <div class="note-footer">
+                <span>Curiosity is a good place to begin.</span>
+                <span>Bring the question. Find the next step.</span>
+            </div>
+        </aside>
     </main>
 
-    <footer class="landing-footer">A smarter space to ask, create, and explore.</footer>
+    <section class="help-section" id="how-it-helps" aria-labelledby="help-heading">
+        <div class="help-inner">
+            <span class="landing-eyebrow">A HELPFUL PLACE TO BEGIN</span>
+            <h2 id="help-heading">Whatever’s on your mind,<br><span>start there.</span></h2>
+            <p class="help-intro">
+                You don’t need special words or a perfect prompt. Just say what
+                you’re trying to do, and work it out one step at a time.
+            </p>
+
+            <div class="help-cards">
+                <article class="help-card">
+                    <span class="help-card-number">01</span>
+                    <h3>Learn something</h3>
+                    <p>Ask a question, untangle a difficult topic, or make a study plan that feels manageable.</p>
+                </article>
+                <article class="help-card">
+                    <span class="help-card-number">02</span>
+                    <h3>Make a plan</h3>
+                    <p>Turn a big idea into a few clear steps, whether you’re building, organizing, or starting fresh.</p>
+                </article>
+                <article class="help-card">
+                    <span class="help-card-number">03</span>
+                    <h3>Find the words</h3>
+                    <p>Draft a message, shape a story, or get past the blank page with a little back-and-forth.</p>
+                </article>
+            </div>
+
+            <a class="landing-primary help-cta" href="/login">
+                Come on in <span aria-hidden="true">→</span>
+            </a>
+        </div>
+    </section>
+
+    <footer class="landing-footer">
+        <span>Beza Abera is the founder and CEO of Lucas AI.</span>
+        <span>Made for the things you’re figuring out.</span>
+    </footer>
 </body>
 </html>
