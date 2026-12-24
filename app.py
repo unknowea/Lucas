@@ -46,9 +46,16 @@ app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = bool(os.getenv("VERCEL"))
 
-database_url = os.getenv("DATABASE_URL")
-if database_url and database_url.startswith("postgres://"):
-    database_url = "postgresql://" + database_url[len("postgres://"):]
+
+def normalize_database_url(value):
+    if value and value.startswith("postgres://"):
+        return "postgresql+psycopg2://" + value[len("postgres://"):]
+    if value and value.startswith("postgresql://"):
+        return "postgresql+psycopg2://" + value[len("postgresql://"):]
+    return value
+
+
+database_url = normalize_database_url(os.getenv("DATABASE_URL"))
 if not database_url:
     database_url = "sqlite:////tmp/bezagpt.db" if os.getenv("VERCEL") else "sqlite:///bezagpt.db"
 
@@ -57,9 +64,7 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 
 def persistent_account_storage_available():
-    return not os.getenv("VERCEL") or database_url.startswith(
-        ("postgresql://", "postgresql+psycopg2://")
-    )
+    return not os.getenv("VERCEL") or database_url.startswith("postgresql+psycopg2://")
 
 
 def chat_title_from_request(text):
