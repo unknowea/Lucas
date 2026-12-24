@@ -56,6 +56,11 @@
                 create your account once.
             </p>
         {% else %}
+            {% if error %}
+                <p class="alert alert-error" role="alert" aria-live="assertive">
+                    {{ error }}
+                </p>
+            {% endif %}
             <form
                 class="auth-form"
                 method="POST"
@@ -65,6 +70,7 @@
                     type="text"
                     name="username"
                     placeholder="Username"
+                    value="{{ username_value or '' }}"
                     autocomplete="username"
                     required>
 
@@ -72,6 +78,7 @@
                     type="email"
                     name="email"
                     placeholder="Email"
+                    value="{{ email_value or '' }}"
                     autocomplete="email"
                     required>
 

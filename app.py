@@ -361,14 +361,29 @@ def register():
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
+        def render_registration_error(message, status_code):
+            return render_template(
+                "register.html",
+                persistence_warning=False,
+                error=message,
+                username_value=username,
+                email_value=email
+            ), status_code
+
         if not username or not email or not password:
-            return "Please complete all fields"
+            return render_registration_error("Please complete all fields.", 400)
 
         if User.query.filter_by(email=email).first():
-            return "Email already registered"
+            return render_registration_error(
+                "That email is already registered. Try logging in instead.",
+                409
+            )
 
         if User.query.filter_by(username=username).first():
-            return "Username already taken"
+            return render_registration_error(
+                "That username is already taken. Please choose another.",
+                409
+            )
 
         hashed_password = generate_password_hash(password)
 
@@ -386,11 +401,17 @@ def register():
             return redirect("/")
         except Exception as e:
             db.session.rollback()
-            return str(e)
+            app.logger.exception("Unable to create account")
+            return render_registration_error(
+                "We couldn't create your account right now. Please try again.",
+                500
+            )
 
     return render_template(
         "register.html",
-        persistence_warning=persistence_warning
+        persistence_warning=persistence_warning,
+        username_value="",
+        email_value=""
     )
 
 
