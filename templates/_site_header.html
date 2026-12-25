@@ -1,0 +1,36 @@
+<header class="landing-header">
+    <a class="landing-brand" href="/" aria-label="Lucas home">
+        <img src="{{ url_for('static', filename='images/lucas-mark.png') }}" alt="">
+        <span class="brand-copy">
+            <strong>Lucas</strong>
+            <small>A little help for big ideas</small>
+        </span>
+    </a>
+    <nav class="landing-nav" aria-label="Main navigation">
+        <a class="landing-nav-link" href="/explore">Explore</a>
+        <a class="landing-nav-link" href="/how-it-works">How it works</a>
+        <a class="landing-nav-link" href="/about">About</a>
+        <a class="landing-nav-link" href="/founder">Founder</a>
+        <a class="landing-nav-link" href="/contact">Contact</a>
+        <a class="landing-nav-link" href="/preferences">Settings</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>Dark mode</button>
+        <a class="landing-login-link" href="/login">Sign in</a>
+        <a class="landing-signup-link" href="/register">Get started</a>
+        <button class="mobile-menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileSiteMenu" data-mobile-menu-toggle>
+            <span></span><span></span><span></span>
+        </button>
+    </nav>
+    <div class="mobile-site-menu" id="mobileSiteMenu" data-mobile-menu hidden>
+        <a href="/explore">Explore</a>
+        <a href="/how-it-works">How it works</a>
+        <a href="/about">About Lucas</a>
+        <a href="/founder">Meet the founder</a>
+        <a href="/contact">Contact</a>
+        <a href="/preferences">Settings</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>Dark mode</button>
+        <div class="mobile-menu-actions">
+            <a class="landing-login-link" href="/login">Sign in</a>
+            <a class="landing-signup-link" href="/register">Get started</a>
+        </div>
+    </div>
+</header>

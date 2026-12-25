@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="{{ 'index,follow' if profile else 'noindex,nofollow' }}">
+    {% include '_theme_bootstrap.html' %}
+    <title>{{ (profile.display_name ~ ' (@' ~ profile.username ~ ')') if profile else 'Profile unavailable' }} • Lucas</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+    <script src="{{ url_for('static', filename='js/site-theme.js') }}" defer></script>
+</head>
+<body class="public-profile-page">
+    <header class="public-profile-nav">
+        <a href="/" class="public-profile-brand"><span class="public-profile-mark">L</span> Lucas</a>
+        <div class="public-profile-nav-actions">
+            {% if profile and can_edit_profile %}
+                <a href="/settings/account" class="public-profile-edit">Edit profile</a>
+            {% endif %}
+            <button class="theme-toggle" type="button" data-theme-toggle>Dark mode</button>
+            <a href="/" class="public-profile-home">Explore Lucas</a>
+        </div>
+    </header>
+
+    <main class="public-profile-main">
+        {% if profile %}
+            <section class="public-profile-card" aria-label="Public profile">
+                {% if profile.avatar_data %}
+                    <img class="public-profile-avatar" src="{{ url_for('profile_avatar', user_id=profile.id) }}" alt="{{ profile.display_name }}'s profile picture">
+                {% else %}
+                    <div class="public-profile-avatar public-profile-initial">{{ (profile.display_name or profile.username)[:1].upper() }}</div>
+                {% endif %}
+                <h1>{{ profile.display_name or profile.username }}</h1>
+                <p class="public-profile-username">@{{ profile.username }}</p>
+                {% if profile.bio %}
+                    <p class="public-profile-bio">{{ profile.bio }}</p>
+                {% endif %}
+                <div class="public-profile-divider"></div>
+                <p class="public-profile-note">A member of the Lucas community.</p>
+            </section>
+        {% else %}
+            <section class="public-profile-card public-profile-unavailable">
+                <div class="public-profile-unavailable-icon">L</div>
+                <h1>Profile unavailable</h1>
+                <p>This profile may be private or the link may no longer be active.</p>
+                <a href="/">Go to Lucas</a>
+            </section>
+        {% endif %}
+    </main>
+
+    <footer class="public-profile-footer">Thoughtful conversations, powered by Lucas AI.</footer>
+</body>
+</html>

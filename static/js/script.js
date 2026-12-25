@@ -338,6 +338,7 @@ if(chatMain){
 // ==============================================
 
 function applyTheme(theme){
+    document.documentElement.dataset.theme = theme;
     document.body.classList.toggle("light",theme === "light");
     localStorage.setItem("lucas_theme",theme);
 
@@ -352,7 +353,7 @@ if(themeSelect){
     });
 
     applyTheme(
-        localStorage.getItem("lucas_theme") || "dark"
+        localStorage.getItem("lucas_theme") || "light"
     );
 }
 

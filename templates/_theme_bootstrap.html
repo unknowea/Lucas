@@ -1,0 +1,13 @@
+<script>
+    try {
+        var savedLucasTheme = localStorage.getItem("lucas_theme");
+        var theme = savedLucasTheme === "dark" ? "dark" : "light";
+        document.documentElement.dataset.theme = theme;
+        document.addEventListener("DOMContentLoaded", function () {
+            document.body.classList.toggle("light", theme === "light");
+            document.body.classList.toggle("dark", theme === "dark");
+        });
+    } catch (error) {
+        document.documentElement.dataset.theme = "light";
+    }
+</script>

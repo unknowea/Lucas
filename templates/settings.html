@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include '_theme_bootstrap.html' %}
     <title>Settings • Lucas</title>
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/lucas-mark.png') }}">
@@ -11,6 +12,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+    <script src="{{ url_for('static', filename='js/site-theme.js') }}" defer></script>
 </head>
 <body class="settings-page">
 <div class="settings-shell">
@@ -19,6 +21,7 @@
             <span class="material-symbols-rounded">arrow_back</span>
             <span>Back to app</span>
         </a>
+        <button class="settings-theme-toggle" type="button" data-theme-toggle>Dark mode</button>
 
         <label class="settings-search">
             <span class="material-symbols-rounded">search</span>
@@ -68,6 +71,7 @@
                 </div>
             {% elif section == 'appearance' %}
                 <div class="settings-header">Appearance</div>
+                <div class="settings-notice">Choose light or dark mode in <a href="/preferences">Lucas display settings</a>. Your choice applies across pages on this browser.</div>
                 <div class="settings-section">
                     <h3>Theme</h3>
                     <div class="theme-grid">
@@ -102,6 +106,78 @@
                     <div class="settings-row"><div class="settings-row-main"><strong>Fast answers</strong><span>ChatGPT can sometimes use its general knowledge to fast answer.</span></div><div class="settings-value"><span class="toggle on"></span></div></div>
                     <div class="settings-row"><div class="settings-row-main"><strong>Custom instructions</strong></div><div class="settings-value"><span class="setting-input" style="min-width:340px;">Take a forward-thinking view.</span></div></div>
                 </div>
+            {% elif section == 'account' %}
+                <div class="settings-header">Your profile</div>
+                {% if profile_saved %}
+                    <div class="settings-notice">Your profile was saved.</div>
+                {% endif %}
+                {% if profile_error %}
+                    <div class="settings-notice settings-error" role="alert">{{ profile_error }}</div>
+                {% endif %}
+                <form method="post" action="/settings/account" enctype="multipart/form-data" class="settings-card profile-settings-form">
+                    <div class="profile-settings-intro">
+                        {% if current_user.avatar_data %}
+                            <img class="profile-settings-avatar" src="{{ url_for('profile_avatar', user_id=current_user.id) }}" alt="Your profile picture">
+                        {% else %}
+                            <div class="profile-settings-avatar profile-settings-initial">{{ (profile_display_name or profile_username)[:1].upper() }}</div>
+                        {% endif %}
+                        <div>
+                            <strong>Make this profile yours</strong>
+                            <span>Your email and conversations are never shown on your public profile.</span>
+                        </div>
+                    </div>
+
+                    <label class="profile-field">
+                        <span>Display name</span>
+                        <input class="setting-input" type="text" name="display_name" maxlength="100" value="{{ profile_display_name }}" autocomplete="name" required>
+                    </label>
+
+                    <label class="profile-field">
+                        <span>Username</span>
+                        <div class="profile-username-input">
+                            <span>@</span>
+                            <input class="setting-input" type="text" name="username" maxlength="100" value="{{ profile_username }}" autocomplete="username" aria-label="Edit username" required>
+                        </div>
+                    </label>
+
+                    <label class="profile-field">
+                        <span>Bio</span>
+                        <textarea class="setting-input profile-bio-input" name="bio" maxlength="280" rows="4" placeholder="A little about you">{{ profile_bio }}</textarea>
+                        <small>Share a little about yourself. Up to 280 characters.</small>
+                    </label>
+
+                    <div class="profile-field">
+                        <span>Profile picture</span>
+                        <div class="profile-avatar-controls">
+                            <input class="profile-file-input" type="file" name="avatar" accept="image/*">
+                            <small>Choose a common photo format up to 10 MB. SVG files aren’t supported.</small>
+                            {% if current_user.avatar_data %}
+                                <label class="profile-remove-avatar">
+                                    <input type="checkbox" name="remove_avatar" value="1">
+                                    Remove current picture
+                                </label>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <label class="profile-visibility">
+                        <span class="profile-visibility-copy">
+                            <strong>Make profile public</strong>
+                            <small>Let anyone view your Lucas profile at <code>/u/{{ profile_username }}</code>.</small>
+                            <small>Your display name, username, bio, and profile picture will be public. Email and chats stay private.</small>
+                        </span>
+                        <input type="checkbox" name="public_profile" value="1" {{ 'checked' if profile_is_public else '' }}>
+                    </label>
+
+                    <div class="profile-settings-actions">
+                        {% if profile_is_public %}
+                            <a href="{{ url_for('public_profile', username=profile_username) }}" target="_blank" rel="noopener">View public profile</a>
+                        {% else %}
+                            <span>Your profile is private.</span>
+                        {% endif %}
+                        <button class="setting-save" type="submit">Save profile</button>
+                    </div>
+                </form>
             {% elif section == 'connections' %}
                 <div class="settings-header">Connections</div>
                 {% if request.args.get('saved') %}

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Get in touch with the Lucas AI team.">
+    {% include '_theme_bootstrap.html' %}
+    <title>Contact Lucas AI</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+    <script src="{{ url_for('static', filename='js/site-theme.js') }}" defer></script>
+</head>
+<body class="contact-page">
+    {% include '_site_header.html' %}
+    <main class="contact-main">
+        <section class="contact-intro">
+            <span class="landing-eyebrow">WE’D LIKE TO HEAR FROM YOU</span>
+            <h1>Get in touch.<br><span>We’re listening.</span></h1>
+            <p>Have a question, an idea, or feedback about Lucas? Send a note and we’ll get back to you.</p>
+        </section>
+
+        <form class="contact-form" method="post" action="/contact">
+            {% if status_message %}
+                <div class="contact-status {{ 'contact-status-success' if status_type == 'success' else 'contact-status-error' }}" role="status">{{ status_message }}</div>
+            {% elif not contact_configured %}
+                <div class="contact-status contact-status-pending" role="status">This form is being connected. You can still write your message; sending will be available once setup is complete.</div>
+            {% endif %}
+            <label>
+                <span>Your name</span>
+                <input type="text" name="name" maxlength="100" autocomplete="name" value="{{ name }}" required>
+            </label>
+            <label>
+                <span>Email address</span>
+                <input type="email" name="email" maxlength="254" autocomplete="email" value="{{ email }}" required>
+            </label>
+            <label>
+                <span>Message</span>
+                <textarea name="message" rows="6" maxlength="5000" required>{{ message }}</textarea>
+            </label>
+            <button class="landing-primary" type="submit" {% if not contact_configured %}disabled{% endif %}>
+                Send message <span aria-hidden="true">→</span>
+            </button>
+            <small>Your message is sent securely to Lucas AI. Please don’t include passwords or other sensitive information.</small>
+        </form>
+    </main>
+    {% include '_site_footer.html' %}
+</body>
+</html>

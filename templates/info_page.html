@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{{ page.intro }}">
+    {% include '_theme_bootstrap.html' %}
+    <title>{{ page.title }} • Lucas AI</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+    <script src="{{ url_for('static', filename='js/site-theme.js') }}" defer></script>
+</head>
+<body class="info-page">
+    {% include '_site_header.html' %}
+
+    <main class="info-main">
+        <section class="info-hero">
+            <span class="landing-eyebrow">{{ page.eyebrow }}</span>
+            <h1>{{ page.title }}<br><span>{{ page.accent }}</span></h1>
+            <p>{{ page.intro }}</p>
+        </section>
+
+        <section class="info-sections" aria-label="{{ page.eyebrow }}">
+            {% for section in page.sections %}
+                <article class="info-card">
+                    <span class="info-card-number">{{ '%02d'|format(loop.index) }}</span>
+                    <h2>{{ section.heading }}</h2>
+                    <p>{{ section.text }}</p>
+                </article>
+            {% endfor %}
+        </section>
+
+        <div class="info-cta">
+            {% if page.cta_link == '/explore' %}
+                <a class="landing-secondary" href="{{ page.cta_link }}">See what Lucas can do</a>
+            {% else %}
+                <a class="landing-primary" href="{{ page.cta_link }}">{{ page.cta_text }} <span aria-hidden="true">→</span></a>
+            {% endif %}
+            {% if page.eyebrow == 'ABOUT LUCAS AI' %}
+                <a class="landing-secondary" href="/founder">Meet Beza Abera, Founder &amp; CEO <span aria-hidden="true">→</span></a>
+            {% elif page.eyebrow == 'FOUNDER & CEO OF LUCAS AI' %}
+                <a class="landing-secondary" href="/about">Learn more about Lucas <span aria-hidden="true">→</span></a>
+            {% endif %}
+        </div>
+    </main>
+
+    {% include '_site_footer.html' %}
+</body>
+</html>

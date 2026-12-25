@@ -3,27 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include '_theme_bootstrap.html' %}
     <title>Lucas — A place to think things through</title>
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+    <script src="{{ url_for('static', filename='js/site-theme.js') }}" defer></script>
 </head>
 <body>
-    <header class="landing-header">
-        <a class="landing-brand" href="/" aria-label="Lucas home">
-            <img src="{{ url_for('static', filename='images/lucas-mark.png') }}" alt="">
-            <span class="brand-copy">
-                <strong>Lucas</strong>
-                <small>A little help for big ideas</small>
-            </span>
-        </a>
-        <nav class="landing-nav" aria-label="Main navigation">
-            <a class="landing-nav-link" href="#what-you-can-do">Explore</a>
-            <a class="landing-nav-link" href="#how-it-works">How it works</a>
-            <a class="landing-nav-link" href="#about-lucas">About</a>
-            <a class="landing-login-link" href="/login">Sign in</a>
-            <a class="landing-signup-link" href="/register">Get started</a>
-        </nav>
-    </header>
+    {% include '_site_header.html' %}
 
     <main class="landing-main">
         <section class="landing-copy">
@@ -36,7 +23,7 @@
             </p>
             <div class="landing-actions">
                 <a class="landing-primary" href="/login">Start a conversation <span aria-hidden="true">→</span></a>
-                <a class="landing-secondary" href="#what-you-can-do">See what you can do</a>
+                <a class="landing-secondary" href="/explore">See what you can do</a>
             </div>
             {% if persistence_warning %}
                 <p class="storage-warning">
@@ -48,8 +35,8 @@
                     connection address).
                 </p>
             {% endif %}
-            <a class="scroll-cue" href="#what-you-can-do">
-                <span>There’s more to explore</span>
+            <a class="scroll-cue" href="/explore">
+                <span>Explore what Lucas can do</span>
                 <span aria-hidden="true">↓</span>
             </a>
         </section>
@@ -73,37 +60,14 @@
         <div class="help-inner">
             <span class="landing-eyebrow">BRING THE EVERYDAY AND THE BIG IDEAS</span>
             <h2 id="help-heading">A hand with the things<br><span>you’re figuring out.</span></h2>
-            <p class="help-intro">
-                Lucas can help you explore a question, untangle a problem, or
-                make a little progress on something you care about.
-            </p>
-
+            <p class="help-intro">Lucas can help you explore a question, untangle a problem, or make a little progress on something you care about.</p>
             <div class="help-cards">
-                <article class="help-card">
-                    <span class="help-card-number">01</span>
-                    <span class="help-card-icon" aria-hidden="true">✳</span>
-                    <h3>Understand</h3>
-                    <p>Get a clear explanation, explore a new subject, or work through a tricky question.</p>
-                </article>
-                <article class="help-card">
-                    <span class="help-card-number">02</span>
-                    <span class="help-card-icon" aria-hidden="true">↗</span>
-                    <h3>Make a plan</h3>
-                    <p>Break a big goal into smaller steps and decide what you want to do next.</p>
-                </article>
-                <article class="help-card">
-                    <span class="help-card-number">03</span>
-                    <span class="help-card-icon" aria-hidden="true">“</span>
-                    <h3>Find the words</h3>
-                    <p>Draft a note, shape a story, or get a fresh start on a blank page.</p>
-                </article>
-                <article class="help-card">
-                    <span class="help-card-number">04</span>
-                    <span class="help-card-icon" aria-hidden="true">&lt;/&gt;</span>
-                    <h3>Build and create</h3>
-                    <p>Think through a project, write some code, or brainstorm a new possibility.</p>
-                </article>
+                <article class="help-card"><span class="help-card-number">01</span><span class="help-card-icon" aria-hidden="true">✳</span><h3>Understand</h3><p>Get a clear explanation or work through a tricky question.</p></article>
+                <article class="help-card"><span class="help-card-number">02</span><span class="help-card-icon" aria-hidden="true">↗</span><h3>Make a plan</h3><p>Break a big goal into smaller steps and decide what to do next.</p></article>
+                <article class="help-card"><span class="help-card-number">03</span><span class="help-card-icon" aria-hidden="true">“</span><h3>Find the words</h3><p>Draft a note, shape a story, or start a blank page.</p></article>
+                <article class="help-card"><span class="help-card-number">04</span><span class="help-card-icon" aria-hidden="true">&lt;/&gt;</span><h3>Build and create</h3><p>Think through a project, write code, or brainstorm.</p></article>
             </div>
+            <a class="section-link" href="/explore">Explore all the ways Lucas can help <span aria-hidden="true">→</span></a>
         </div>
     </section>
 
@@ -112,49 +76,32 @@
             <div class="steps-heading">
                 <span class="landing-eyebrow">NO SPECIAL FORMULA</span>
                 <h2 id="steps-heading">Just start where<br><span>you are.</span></h2>
+                <a class="section-link" href="/how-it-works">How Lucas works <span aria-hidden="true">→</span></a>
             </div>
             <div class="steps-list">
-                <article class="step-item">
-                    <span>1</span>
-                    <div><h3>Say what’s on your mind</h3><p>A question, a goal, or even “I don’t know where to start.”</p></div>
-                </article>
-                <article class="step-item">
-                    <span>2</span>
-                    <div><h3>Work it out together</h3><p>Ask follow-ups, explore options, and shape the answer as you go.</p></div>
-                </article>
-                <article class="step-item">
-                    <span>3</span>
-                    <div><h3>Take your next step</h3><p>Leave with a clearer idea of what you want to do next.</p></div>
-                </article>
+                <article class="step-item"><span>1</span><div><h3>Say what’s on your mind</h3><p>A question, a goal, or even “I don’t know where to start.”</p></div></article>
+                <article class="step-item"><span>2</span><div><h3>Work it out together</h3><p>Ask follow-ups, explore options, and shape the answer as you go.</p></div></article>
+                <article class="step-item"><span>3</span><div><h3>Take your next step</h3><p>Leave with a clearer idea of what you want to do next.</p></div></article>
             </div>
         </div>
-        <a class="landing-primary help-cta" href="/login">
-            Start a conversation <span aria-hidden="true">→</span>
-        </a>
+        <a class="landing-primary help-cta" href="/login">Start a conversation <span aria-hidden="true">→</span></a>
     </section>
 
     <section class="about-section" id="about-lucas" aria-labelledby="about-heading">
         <div class="about-inner">
             <img src="{{ url_for('static', filename='images/lucas-mark.png') }}" alt="" class="about-mark">
             <div>
-                <span class="landing-eyebrow">A NOTE FROM THE MAKER</span>
-                <h2 id="about-heading">Made to make<br><span>thinking feel easier.</span></h2>
-                <p>
-                    Lucas is an AI assistant created to make learning, creating,
-                    and solving everyday problems feel a little more approachable.
-                </p>
-                <p class="about-credit">Founded by Beza Abera, Founder and CEO of Lucas AI.</p>
+                <span class="landing-eyebrow">ABOUT LUCAS AI</span>
+                <h2 id="about-heading">A little help<br><span>for big ideas.</span></h2>
+                <p>Lucas is an AI assistant for questions, learning, creativity, and the everyday moments when a helpful place to start can make a difference.</p>
+                <div class="about-links">
+                    <a href="/about">Read the full story <span aria-hidden="true">→</span></a>
+                    <a href="/founder">Meet Beza Abera, Founder &amp; CEO <span aria-hidden="true">→</span></a>
+                </div>
             </div>
         </div>
     </section>
 
-    <footer class="landing-footer">
-        <a class="landing-brand footer-brand" href="/" aria-label="Lucas home">
-            <img src="{{ url_for('static', filename='images/lucas-mark.png') }}" alt="">
-            <span>Lucas</span>
-        </a>
-        <span>Made with care by Beza Abera.</span>
-        <a href="/login">Come on in <span aria-hidden="true">→</span></a>
-    </footer>
+    {% include '_site_footer.html' %}
 </body>
 </html>

@@ -8,12 +8,14 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
+    {% include '_theme_bootstrap.html' %}
     <title>Register • Lucas</title>
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/lucas-mark.png') }}">
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/auth.css') }}">
+    <script src="{{ url_for('static', filename='js/site-theme.js') }}" defer></script>
 
     <link rel="preconnect"
           href="https://fonts.googleapis.com">
@@ -28,6 +30,8 @@
 </head>
 
 <body>
+
+<button class="auth-theme-toggle" type="button" data-theme-toggle>Light mode</button>
 
 <div class="auth-container">
 

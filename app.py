@@ -1,12 +1,15 @@
-from flask import Flask, Response, render_template, request, jsonify, redirect, session, stream_with_context
+from flask import Flask, Response, abort, render_template, request, jsonify, redirect, session, stream_with_context
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import inspect
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime, timedelta
+from io import BytesIO
+from PIL import Image, ImageOps, UnidentifiedImageError
 import ollama
 import base64
 import json
 import re
+import warnings
 import urllib.request
 import urllib.error
 import urllib.parse
@@ -41,6 +44,7 @@ def load_env_file():
 
 load_env_file()
 
+web3forms_access_key = os.getenv("WEB3FORMS_ACCESS_KEY")
 app.secret_key = os.getenv("SECRET_KEY") or "bezagpt_secret_key"
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
@@ -76,6 +80,48 @@ def chat_title_from_request(text):
 
     shortened = title[:60].rsplit(" ", 1)[0].rstrip(".,;:!?")
     return (shortened or title[:60].rstrip()) + "…"
+
+
+MAX_PROFILE_AVATAR_BYTES = 10 * 1024 * 1024
+
+
+def read_profile_avatar(upload):
+    data = upload.stream.read(MAX_PROFILE_AVATAR_BYTES + 1)
+    if len(data) > MAX_PROFILE_AVATAR_BYTES:
+        raise ValueError("Choose an image smaller than 10 MB.")
+    if not data:
+        raise ValueError("Choose an image to upload.")
+
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(BytesIO(data)) as source:
+                if source.width * source.height > 20_000_000:
+                    raise ValueError("Choose an image with fewer than 20 megapixels.")
+                source.seek(0)
+                image = ImageOps.exif_transpose(source)
+                image.thumbnail((512, 512), Image.Resampling.LANCZOS)
+                has_alpha = (
+                    "A" in image.getbands()
+                    or "transparency" in image.info
+                )
+                image = image.convert("RGBA" if has_alpha else "RGB")
+
+                normalized = BytesIO()
+                image.save(normalized, format="WEBP", quality=85, method=6)
+    except ValueError:
+        raise
+    except (
+        UnidentifiedImageError,
+        OSError,
+        Image.DecompressionBombError,
+        Image.DecompressionBombWarning
+    ) as exc:
+        raise ValueError(
+            "That image could not be opened. Choose a valid image file."
+        ) from exc
+
+    return normalized.getvalue(), "image/webp"
 
 
 ollama_api_key = os.getenv("OLLAMA_API_KEY")
@@ -152,6 +198,19 @@ class User(db.Model):
 
     display_name = db.Column(db.String(200))
 
+    public_profile = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=False,
+        server_default=db.false()
+    )
+
+    avatar_data = db.Column(db.LargeBinary)
+
+    avatar_mimetype = db.Column(db.String(50))
+
+    bio = db.Column(db.String(280))
+
 
 
 class Chat(db.Model):
@@ -183,11 +242,106 @@ class Message(db.Model):
 # ================= PAGES =================
 
 
+INFO_PAGES = {
+    "explore": {
+        "eyebrow": "WHAT YOU CAN DO WITH LUCAS",
+        "title": "Bring your curiosity.",
+        "accent": "There’s room to begin.",
+        "intro": (
+            "Use Lucas to explore a question, untangle a problem, or make "
+            "a little progress on an idea that matters to you."
+        ),
+        "sections": [
+            {
+                "heading": "Understand something new",
+                "text": "Ask for a clear explanation, explore a subject, or work through a tricky question."
+            },
+            {
+                "heading": "Make a plan",
+                "text": "Turn a big goal into smaller steps and decide what you want to do next."
+            },
+            {
+                "heading": "Find the words",
+                "text": "Draft a note, shape a story, or get a fresh start on a blank page."
+            },
+            {
+                "heading": "Build and create",
+                "text": "Think through a project, write code, or brainstorm a new possibility."
+            }
+        ],
+        "cta_text": "Start a conversation",
+        "cta_link": "/login"
+    },
+    "how-it-works": {
+        "eyebrow": "A SIMPLE WAY TO START",
+        "title": "One thought at a time.",
+        "accent": "No perfect prompt needed.",
+        "intro": (
+            "Lucas is designed for natural conversation. Start with what you "
+            "have, then shape the conversation as you go."
+        ),
+        "sections": [
+            {
+                "heading": "01 · Say what’s on your mind",
+                "text": "Bring a question, a goal, or even “I don’t know where to start.”"
+            },
+            {
+                "heading": "02 · Work it out together",
+                "text": "Ask follow-up questions, explore options, and clarify what would help."
+            },
+            {
+                "heading": "03 · Choose your next step",
+                "text": "Take what is useful and decide where you want to go from there."
+            }
+        ],
+        "cta_text": "Try Lucas",
+        "cta_link": "/login"
+    },
+    "about": {
+        "eyebrow": "ABOUT LUCAS AI",
+        "title": "A place to think things through.",
+        "accent": "A little help for big ideas.",
+        "intro": (
+            "Lucas is an AI assistant for questions, learning, creativity, "
+            "and the everyday moments when a helpful place to start can make a difference."
+        ),
+        "sections": [
+            {
+                "heading": "A place to begin",
+                "text": "Sometimes you know exactly what you need. Sometimes you only have a half-formed thought. Lucas is built to welcome both, so you can start with a question, a goal, or simply the part you have figured out so far."
+            },
+            {
+                "heading": "Made for everyday curiosity",
+                "text": "Ask for an explanation, explore a new subject, plan a project, draft a message, or brainstorm a possibility. Lucas can help you look at a problem from another angle and organize the next steps."
+            },
+            {
+                "heading": "A conversation that can evolve",
+                "text": "You do not need to get the first message exactly right. Ask follow-up questions, add context, or change direction as your thinking changes. The conversation can move at your pace."
+            },
+            {
+                "heading": "Your ideas stay yours",
+                "text": "Lucas is a tool to support your thinking, not replace your judgment or creativity. Take what is useful, adapt it, and make the final choices yourself."
+            },
+            {
+                "heading": "Use AI thoughtfully",
+                "text": "AI can make mistakes or miss context. Check important facts with reliable sources, and do not rely on Lucas as a substitute for qualified medical, legal, financial, or emergency advice."
+            },
+            {
+                "heading": "Created by Beza Abera",
+                "text": "Lucas AI was founded by Beza Abera, Founder and CEO. The idea is simple: make a helpful place where people can explore questions, learn, and move from a thought toward a next step."
+            }
+        ],
+        "cta_text": "See what Lucas can do",
+        "cta_link": "/explore"
+    }
+}
+
+
 @app.route("/")
 def home():
 
     if "user_id" in session:
-        user = User.query.get(session["user_id"])
+        user = db.session.get(User, session["user_id"])
         if user:
             return render_template("index.html", current_user=user)
         session.clear()
@@ -198,14 +352,124 @@ def home():
     )
 
 
+@app.route("/explore")
+def explore_page():
+    return render_template("info_page.html", page=INFO_PAGES["explore"])
+
+
+@app.route("/how-it-works")
+def how_it_works_page():
+    return render_template("info_page.html", page=INFO_PAGES["how-it-works"])
+
+
+@app.route("/about")
+def about_page():
+    return render_template("info_page.html", page=INFO_PAGES["about"])
+
+
+@app.route("/founder")
+def founder_page():
+    return render_template("founder.html")
+
+
+@app.route("/contact", methods=["GET", "POST"])
+def contact_page():
+    status_message = None
+    status_type = None
+    name = ""
+    email = ""
+    message = ""
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip()
+        message = request.form.get("message", "").strip()
+
+        if not web3forms_access_key:
+            status_message = (
+                "The contact form is not connected yet. Please check back soon."
+            )
+            status_type = "error"
+            app.logger.error(
+                "Contact form submission attempted without WEB3FORMS_ACCESS_KEY"
+            )
+        elif (
+            not name
+            or len(name) > 100
+            or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email)
+            or len(email) > 254
+            or not message
+            or len(message) > 5000
+        ):
+            status_message = (
+                "Enter your name, a valid email address, and a message "
+                "of no more than 5,000 characters."
+            )
+            status_type = "error"
+        else:
+            payload = urllib.parse.urlencode({
+                "access_key": web3forms_access_key,
+                "name": name,
+                "email": email,
+                "message": message,
+                "subject": "Lucas AI website contact"
+            }).encode("utf-8")
+            web3forms_request = urllib.request.Request(
+                "https://api.web3forms.com/submit",
+                data=payload,
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+                method="POST"
+            )
+            try:
+                with urllib.request.urlopen(web3forms_request, timeout=10) as response:
+                    result = json.loads(response.read().decode("utf-8"))
+                if result.get("success") is True:
+                    status_message = "Thanks for reaching out. Your message was sent."
+                    status_type = "success"
+                    name = ""
+                    email = ""
+                    message = ""
+                else:
+                    app.logger.error("Web3Forms rejected a contact form submission")
+                    status_message = (
+                        "We couldn't send your message right now. Please try again later."
+                    )
+                    status_type = "error"
+            except (
+                urllib.error.URLError,
+                TimeoutError,
+                UnicodeDecodeError,
+                json.JSONDecodeError
+            ):
+                app.logger.exception("Contact form delivery failed")
+                status_message = (
+                    "We couldn't send your message right now. Please try again later."
+                )
+                status_type = "error"
+
+    return render_template(
+        "contact.html",
+        status_message=status_message,
+        status_type=status_type,
+        name=name,
+        email=email,
+        message=message,
+        contact_configured=bool(web3forms_access_key)
+    )
+
+
+@app.route("/preferences")
+def site_preferences():
+    return render_template("preferences.html")
+
 @app.route("/settings")
-@app.route("/settings/<section>")
+@app.route("/settings/<section>", methods=["GET", "POST"])
 def settings_page(section=None):
 
     if "user_id" not in session:
         return redirect("/login")
 
-    user = User.query.get(session["user_id"])
+    user = db.session.get(User, session["user_id"])
     if not user:
         session.clear()
         return redirect("/login")
@@ -234,6 +498,74 @@ def settings_page(section=None):
     if selected_provider not in ("ollama", "openrouter"):
         selected_provider = chat_provider
 
+    profile_error = None
+    profile_status = 200
+    profile_username = user.username
+    profile_display_name = user.display_name or user.username
+    profile_bio = user.bio or ""
+    profile_is_public = user.public_profile
+
+    if request.method == "POST":
+        if selected != "account":
+            return "Method not allowed", 405
+
+        profile_username = request.form.get("username", "").strip().lower()
+        profile_display_name = request.form.get("display_name", "").strip()
+        profile_bio = request.form.get("bio", "").strip()
+        profile_is_public = request.form.get("public_profile") == "1"
+        avatar_file = request.files.get("avatar")
+        remove_avatar = request.form.get("remove_avatar") == "1"
+        avatar_data = None
+        avatar_mimetype = None
+
+        if not profile_username or not re.fullmatch(
+            r"[A-Za-z0-9_.-]{1,100}", profile_username
+        ):
+            profile_error = (
+                "Choose a username using only letters, numbers, dots, "
+                "underscores, or hyphens."
+            )
+            profile_status = 400
+        elif not profile_display_name or len(profile_display_name) > 100:
+            profile_error = "Enter a display name of 1 to 100 characters."
+            profile_status = 400
+        elif len(profile_bio) > 280:
+            profile_error = "Your bio must be 280 characters or fewer."
+            profile_status = 400
+        elif User.query.filter(
+            db.func.lower(User.username) == profile_username.lower(),
+            User.id != user.id
+        ).first():
+            profile_error = "That username is already taken."
+            profile_status = 409
+        elif avatar_file and avatar_file.filename:
+            try:
+                avatar_data, avatar_mimetype = read_profile_avatar(avatar_file)
+            except ValueError as exc:
+                profile_error = str(exc)
+                profile_status = 400
+
+        if not profile_error:
+            user.username = profile_username
+            user.display_name = profile_display_name
+            user.bio = profile_bio or None
+            user.public_profile = profile_is_public
+            if remove_avatar:
+                user.avatar_data = None
+                user.avatar_mimetype = None
+            elif avatar_data is not None:
+                user.avatar_data = avatar_data
+                user.avatar_mimetype = avatar_mimetype
+
+            try:
+                db.session.commit()
+                return redirect("/settings/account?saved=1")
+            except Exception:
+                db.session.rollback()
+                app.logger.exception("Unable to save profile settings")
+                profile_error = "We couldn't save your profile. Please try again."
+                profile_status = 500
+
     return render_template(
         "settings.html",
         current_user=user,
@@ -249,7 +581,58 @@ def settings_page(section=None):
         provider_model=(
             openrouter_model if selected_provider == "openrouter" else ollama_model
         ),
-        is_vercel=bool(os.getenv("VERCEL"))
+        is_vercel=bool(os.getenv("VERCEL")),
+        profile_error=profile_error,
+        profile_status=profile_status,
+        profile_username=profile_username,
+        profile_display_name=profile_display_name,
+        profile_bio=profile_bio,
+        profile_is_public=profile_is_public,
+        profile_saved=request.args.get("saved")
+    ), profile_status
+
+
+@app.route("/u/<username>")
+def public_profile(username):
+    user = User.query.filter(
+        db.func.lower(User.username) == username.lower()
+    ).first()
+    if not user or not user.public_profile:
+        return render_template("public_profile.html", profile=None), 404
+
+    return render_template(
+        "public_profile.html",
+        profile=user,
+        can_edit_profile=session.get("user_id") == user.id
+    )
+
+
+@app.route("/avatar/<int:user_id>")
+def profile_avatar(user_id):
+    user = db.session.get(User, user_id)
+    if (
+        not user
+        or not user.avatar_data
+        or user.avatar_mimetype not in (
+            "image/png",
+            "image/jpeg",
+            "image/gif",
+            "image/webp"
+        )
+        or (
+            not user.public_profile
+            and session.get("user_id") != user.id
+        )
+    ):
+        abort(404)
+
+    return Response(
+        user.avatar_data,
+        mimetype=user.avatar_mimetype,
+        headers={
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff"
+        }
     )
 
 
@@ -1398,11 +1781,42 @@ with app.app_context():
                 )
             )
             conn.commit()
+        if "public_profile" not in columns:
+            conn.execute(
+                db.text(
+                    'ALTER TABLE "user" ADD COLUMN public_profile '
+                    "BOOLEAN NOT NULL DEFAULT FALSE"
+                )
+            )
+            conn.commit()
+        if "avatar_data" not in columns:
+            avatar_column_type = (
+                "BYTEA" if db.engine.dialect.name == "postgresql" else "BLOB"
+            )
+            conn.execute(
+                db.text(
+                    'ALTER TABLE "user" ADD COLUMN avatar_data '
+                    + avatar_column_type
+                )
+            )
+            conn.commit()
+        if "avatar_mimetype" not in columns:
+            conn.execute(
+                db.text(
+                    'ALTER TABLE "user" ADD COLUMN avatar_mimetype VARCHAR(50)'
+                )
+            )
+            conn.commit()
         conn.execute(
             db.text('UPDATE "user" SET display_name = username '
                     "WHERE display_name IS NULL")
         )
         conn.commit()
+        if "bio" not in columns:
+            conn.execute(
+                db.text('ALTER TABLE "user" ADD COLUMN bio VARCHAR(280)')
+            )
+            conn.commit()
 
 
 

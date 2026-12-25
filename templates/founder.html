@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Meet Beza Abera, Founder and CEO of Lucas AI.">
+    {% include '_theme_bootstrap.html' %}
+    <title>Meet Beza Abera • Lucas AI</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+    <script src="{{ url_for('static', filename='js/site-theme.js') }}" defer></script>
+</head>
+<body class="founder-page">
+    {% include '_site_header.html' %}
+
+    <main class="founder-main">
+        <section class="founder-intro">
+            <span class="landing-eyebrow">FOUNDER &amp; CEO OF LUCAS AI</span>
+            <h1>Hi, I’m Beza Abera.<br><span>I created Lucas AI because…</span></h1>
+            <p class="founder-lead">
+                I wanted to make a helpful AI experience where people can ask
+                questions, learn something new, and turn an idea into a next step
+                without needing to find the perfect words first.
+            </p>
+            <div class="founder-byline">
+                <img src="{{ url_for('static', filename='images/lucas-mark.png') }}" alt="">
+                <span><strong>Beza Abera</strong><small>Founder and CEO, Lucas AI</small></span>
+            </div>
+        </section>
+
+        <section class="founder-story">
+            <article>
+                <span class="info-card-number">01 · THE BEGINNING</span>
+                <h2>Every big idea starts somewhere.</h2>
+                <p>
+                    Sometimes it starts with a question. Sometimes it starts
+                    with a challenge, a little curiosity, or the feeling that
+                    there has to be a better way to do something. I wanted
+                    Lucas to make those first moments feel easier—to offer a
+                    place where you can put a thought into words and begin to
+                    work it out.
+                </p>
+            </article>
+            <article>
+                <span class="info-card-number">02 · THE IDEA</span>
+                <h2>Helpful, approachable AI.</h2>
+                <p>
+                    AI can be powerful, but it should also feel approachable.
+                    Lucas is being built to help with learning, writing,
+                    planning, creating, and everyday questions. You should be
+                    able to start naturally, ask follow-ups, and take the
+                    conversation in the direction that helps you.
+                </p>
+            </article>
+            <article>
+                <span class="info-card-number">03 · WHAT COMES NEXT</span>
+                <h2>Still growing, with your ideas in mind.</h2>
+                <p>
+                    Lucas is a work in progress. My hope is to keep improving
+                    it into a thoughtful companion for people building,
+                    learning, and figuring things out. Thank you for being
+                    here and helping shape what Lucas can become.
+                </p>
+            </article>
+        </section>
+
+        <div class="info-cta">
+            <a class="landing-primary" href="/login">Come try Lucas <span aria-hidden="true">→</span></a>
+            <a class="landing-secondary" href="/about">Read more about Lucas AI</a>
+        </div>
+    </main>
+
+    {% include '_site_footer.html' %}
+</body>
+</html>
