@@ -6,7 +6,7 @@
     <meta name="robots" content="{{ 'index,follow' if profile else 'noindex,nofollow' }}">
     {% include '_theme_bootstrap.html' %}
     <title>{{ (profile.display_name ~ ' (@' ~ profile.username ~ ')') if profile else 'Profile unavailable' }} • Lucas</title>
-    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico', v=4) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
     <script src="{{ url_for('static', filename='js/site-theme.js') }}" defer></script>

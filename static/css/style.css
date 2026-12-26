@@ -15,24 +15,22 @@
 }
 
 /*==================================================
-                ROOT (CHATGPT DARK)
+                LUCAS GREEN THEMES
 ==================================================*/
 
 :root{
-
-    /* ChatGPT dark palette */
-    --bg:#212121;
-    --sidebar:#181818;
-    --card:#2f2f2f;
-    --hover:#2f2f2f;
-    --active:#2f2f2f;
+    --bg:#1f2923;
+    --sidebar:#18221b;
+    --card:#29372d;
+    --hover:#344738;
+    --active:#344738;
     --border:#ffffff1a;
-    --bubble:#303030;
-    --text:#ececec;
-    --text-secondary:#b4b4b4;
-    --text-tertiary:#8f8f8f;
-    --accent:#0fa47f;
-    --accent-weak:#0fa47f33;
+    --bubble:#304236;
+    --text:#e4ece4;
+    --text-secondary:#b4c3b5;
+    --text-tertiary:#94a795;
+    --accent:#87b88e;
+    --accent-weak:#87b88e33;
     --white:#fff;
     --red:#ef4146;
     --radius:16px;
@@ -40,17 +38,18 @@
 }
 
 body.light{
-    --bg:#ffffff;
-    --sidebar:#f9f9f9;
-    --card:#ffffff;
-    --hover:#ececec;
-    --active:#ececec;
-    --border:#0000001a;
-    --bubble:#e8e8e880;
-    --text:#0d0d0d;
-    --text-secondary:#5d5d5d;
-    --text-tertiary:#8f8f8f;
-    --accent-weak:#0fa47f2e;
+    --bg:#dce9da;
+    --sidebar:#eaf2e8;
+    --card:#f1f6ef;
+    --hover:#e4eee2;
+    --active:#dcebd9;
+    --border:#c7d9c8;
+    --bubble:#e5eee3;
+    --text:#34463a;
+    --text-secondary:#65776a;
+    --text-tertiary:#849487;
+    --accent:#6f9b78;
+    --accent-weak:#6f9b782e;
 }
 
 /*==================================================
@@ -2282,6 +2281,129 @@ body.settings-page{
     text-align:center;
 }
 
+.chat-theme-toggle{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    padding:8px 11px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    background:var(--card);
+    color:var(--text-secondary);
+    font-size:12px;
+    font-weight:500;
+    transition:var(--transition);
+}
+
+.chat-theme-toggle:hover{
+    border-color:var(--accent);
+    background:var(--hover);
+    color:var(--text);
+}
+
+.chat-theme-toggle .material-symbols-rounded{
+    font-size:18px;
+}
+
+.main{
+    background:var(--bg);
+}
+
+.main-topbar{
+    padding:12px 18px 8px;
+}
+
+.mode-toggle{
+    background:var(--card);
+    border-color:var(--border);
+}
+
+.mode-button{
+    color:var(--text-secondary);
+}
+
+.mode-button.active{
+    background:var(--active);
+    color:var(--text);
+}
+
+.upgrade-button{
+    background:var(--card);
+    color:var(--text);
+    border-color:var(--border);
+}
+
+.welcome-title{
+    color:var(--text);
+}
+
+.welcome-panel{
+    background:var(--card);
+    border-color:var(--border);
+    box-shadow:0 24px 50px rgba(27,57,35,.1);
+}
+
+.panel-pill,
+.meta-badge{
+    color:var(--text-secondary);
+    background:var(--hover);
+    border-color:var(--border);
+}
+
+.welcome-prompt-row{
+    background:var(--bg);
+    border-color:var(--border);
+}
+
+.prompt-suggestion,
+.mini-suggestion{
+    color:var(--text);
+}
+
+.prompt-suggestion:focus,
+.mini-suggestion:hover,
+.prompt-suggestion:hover{
+    background:var(--hover);
+}
+
+.mini-suggestion{
+    background:var(--card);
+    border-color:var(--border);
+}
+
+.mini-suggestion .material-symbols-rounded{
+    color:var(--accent);
+}
+
+.send-button,
+.edit-save{
+    background:#8db795;
+    color:#263d2c;
+}
+
+.send-button:hover:not(:disabled),
+.edit-save:hover{
+    background:#a0c5a5;
+    opacity:1;
+}
+
+body.light .send-button,
+body.light .edit-save{
+    background:#6f9b78;
+    color:#fff;
+}
+
+body.light .send-button:hover:not(:disabled),
+body.light .edit-save:hover{
+    background:#527f5c;
+}
+
+.toast{
+    background:var(--card);
+    border:1px solid var(--border);
+    color:var(--text);
+}
+
 @media(max-width:600px){
     .profile-settings-form{
         padding:18px;
@@ -2298,6 +2420,15 @@ body.settings-page{
 
     .public-profile-card{
         padding:36px 24px 30px;
+    }
+
+    .chat-theme-label{
+        display:none;
+    }
+
+    .main-topbar{
+        padding-right:12px;
+        padding-left:12px;
     }
 }
 

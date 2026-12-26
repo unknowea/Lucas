@@ -340,11 +340,28 @@ if(chatMain){
 function applyTheme(theme){
     document.documentElement.dataset.theme = theme;
     document.body.classList.toggle("light",theme === "light");
+    document.body.classList.toggle("dark",theme === "dark");
     localStorage.setItem("lucas_theme",theme);
 
     if(themeSelect){
         themeSelect.value = theme;
     }
+
+    document.querySelectorAll("[data-theme-toggle]").forEach((button)=>{
+        const label = theme === "dark" ? "Light mode" : "Dark mode";
+        const buttonLabel = button.querySelector(".chat-theme-label");
+        if(buttonLabel){
+            buttonLabel.textContent = label;
+        }else{
+            button.textContent = label;
+        }
+        const buttonIcon = button.querySelector(".material-symbols-rounded");
+        if(buttonIcon){
+            buttonIcon.textContent = theme === "dark" ? "light_mode" : "dark_mode";
+        }
+        button.setAttribute("aria-label",`Switch to ${theme === "dark" ? "light" : "dark"} mode`);
+        button.setAttribute("aria-pressed",String(theme === "dark"));
+    });
 }
 
 if(themeSelect){

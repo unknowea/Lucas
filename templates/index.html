@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     {% include '_theme_bootstrap.html' %}
     <title>Lucas</title>
-    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico', v=4) }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/lucas-mark.png') }}">
 
     <link rel="stylesheet"
@@ -84,7 +84,9 @@
 
                 <div class="profile-text">
                     <strong>{{ current_user.display_name or current_user.username }}</strong>
-                    <span>{{ current_user.email or "No email" }}</span>
+                    {% if current_user.email %}
+                        <span>{{ current_user.email }}</span>
+                    {% endif %}
                 </div>
 
                 <span class="material-symbols-rounded profile-chevron">
@@ -104,7 +106,9 @@
 
                     <div>
                         <strong>{{ current_user.display_name or current_user.username }}</strong>
-                        <span>{{ current_user.email or "No email" }}</span>
+                        {% if current_user.email %}
+                            <span>{{ current_user.email }}</span>
+                        {% endif %}
                     </div>
                 </div>
 
@@ -171,6 +175,11 @@
                 <button class="mode-button active" type="button" data-mode="work">Work</button>
             </div>
 
+            <button class="chat-theme-toggle" type="button" data-theme-toggle aria-label="Switch color theme">
+                <span class="material-symbols-rounded" aria-hidden="true">dark_mode</span>
+                <span class="chat-theme-label">Dark mode</span>
+            </button>
+
         </header>
 
         <!-- CONNECTION STATUS -->
@@ -230,7 +239,7 @@
             </div>
 
             <div class="welcome-stage welcome-stage-chat">
-                <img class="hero-logo" src="{{ url_for('static', filename='images/lucas-logo.png') }}" alt="Lucas logo">
+                <img class="hero-logo" src="{{ url_for('static', filename='images/lucas-logo-green.png') }}" alt="Lucas logo">
                 <p>How can I help you today?</p>
 
                 <div class="suggestions">
@@ -621,7 +630,9 @@
 
                 <div>
                     <strong>{{ current_user.display_name or current_user.username }}</strong>
-                    <span>{{ current_user.email or "No email" }}</span>
+                    {% if current_user.email %}
+                        <span>{{ current_user.email }}</span>
+                    {% endif %}
                 </div>
 
             </div>

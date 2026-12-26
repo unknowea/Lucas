@@ -72,10 +72,25 @@
         }
 
         toggleButtons.forEach((button) => {
-            button.textContent = selectedTheme === "dark" ? "Light mode" : "Dark mode";
+            const label = selectedTheme === "dark" ? "Light mode" : "Dark mode";
+            const buttonLabel = button.querySelector(".chat-theme-label");
+            if (buttonLabel) {
+                buttonLabel.textContent = label;
+            } else {
+                button.textContent = label;
+            }
+            const buttonIcon = button.querySelector(".material-symbols-rounded");
+            if (buttonIcon) {
+                buttonIcon.textContent = selectedTheme === "dark" ? "light_mode" : "dark_mode";
+            }
             button.setAttribute("aria-label", `Switch to ${selectedTheme === "dark" ? "light" : "dark"} mode`);
             button.setAttribute("aria-pressed", String(selectedTheme === "dark"));
         });
+
+        const chatThemeSelect = document.querySelector("#themeSelect");
+        if (chatThemeSelect) {
+            chatThemeSelect.value = selectedTheme;
+        }
 
         themeButtons.forEach((button) => {
             const isSelected = button.dataset.setTheme === selectedTheme;

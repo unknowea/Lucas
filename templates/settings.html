@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     {% include '_theme_bootstrap.html' %}
     <title>Settings • Lucas</title>
-    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico', v=4) }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/lucas-mark.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -35,21 +35,11 @@
                 ('personalization', 'Personalization'),
                 ('pets', 'Pets'),
                 ('voice', 'Voice'),
-                ('billing', 'Billing'),
-                ('usage', 'Usage'),
-                ('account', 'Account'),
-                ('plugins', 'Plugins'),
-                ('browser', 'Browser'),
-                ('coding', 'Coding'),
-                ('hooks', 'Hooks'),
-                ('connections', 'Connections'),
-                ('git', 'Git'),
-                ('environments', 'Environments'),
-                ('worktrees', 'Worktrees')
+                ('account', 'Account')
             ] %}
             {% for key, label in nav %}
                 <a href="/settings/{{ key }}" class="{{ 'active' if section == key else '' }}">
-                    <span class="material-symbols-rounded">{% if key == 'general' %}settings{% elif key == 'appearance' %}palette{% elif key == 'personalization' %}person{% elif key == 'pets' %}pets{% elif key == 'voice' %}mic{% elif key == 'billing' %}payments{% elif key == 'usage' %}analytics{% elif key == 'account' %}manage_accounts{% elif key == 'plugins' %}extension{% elif key == 'browser' %}travel_explore{% elif key == 'coding' %}code{% elif key == 'hooks' %}hub{% elif key == 'connections' %}link{% elif key == 'git' %}commit{% elif key == 'environments' %}cloud{% else %}lan{% endif %}</span>
+                    <span class="material-symbols-rounded">{% if key == 'general' %}settings{% elif key == 'appearance' %}palette{% elif key == 'personalization' %}person{% elif key == 'pets' %}pets{% elif key == 'voice' %}mic{% else %}manage_accounts{% endif %}</span>
                     <span>{{ label }}</span>
                 </a>
             {% endfor %}
@@ -67,7 +57,6 @@
                     <div class="settings-row"><div class="settings-row-main"><strong>Language</strong><span>Language for the app UI</span></div><div class="settings-value"><button class="setting-select" type="button">Auto detect</button></div></div>
                     <div class="settings-row"><div class="settings-row-main"><strong>Bottom panel</strong><span>Show the bottom panel control in the app header</span></div><div class="settings-value"><span class="toggle"></span></div></div>
                     <div class="settings-row"><div class="settings-row-main"><strong>Open source licenses</strong><span>Third-party notices for bundled dependencies</span></div><div class="settings-value"><button class="setting-select" type="button">View</button></div></div>
-                    <div class="settings-row"><div class="settings-row-main"><strong>Plugins</strong><span>Allow ChatGPT to use installed plugins</span></div><div class="settings-value"><span class="toggle on"></span></div></div>
                 </div>
             {% elif section == 'appearance' %}
                 <div class="settings-header">Appearance</div>
@@ -128,7 +117,7 @@
                     </div>
 
                     <label class="profile-field">
-                        <span>Display name</span>
+                        <span>Full name</span>
                         <input class="setting-input" type="text" name="display_name" maxlength="100" value="{{ profile_display_name }}" autocomplete="name" required>
                     </label>
 
@@ -138,6 +127,15 @@
                             <span>@</span>
                             <input class="setting-input" type="text" name="username" maxlength="100" value="{{ profile_username }}" autocomplete="username" aria-label="Edit username" required>
                         </div>
+                    </label>
+
+                    <label class="profile-field">
+                        <span>Gender</span>
+                        <select class="setting-input" name="gender">
+                            <option value="" {{ 'selected' if not profile_gender else '' }}>Not set</option>
+                            <option value="Female" {{ 'selected' if profile_gender == 'Female' else '' }}>Female</option>
+                            <option value="Male" {{ 'selected' if profile_gender == 'Male' else '' }}>Male</option>
+                        </select>
                     </label>
 
                     <label class="profile-field">
@@ -178,74 +176,6 @@
                         <button class="setting-save" type="submit">Save profile</button>
                     </div>
                 </form>
-            {% elif section == 'connections' %}
-                <div class="settings-header">Connections</div>
-                {% if request.args.get('saved') %}
-                    <div class="settings-notice">Chat API settings saved.</div>
-                {% endif %}
-                {% if is_vercel %}
-                    <div class="settings-notice settings-warning">
-                        Vercel does not allow this app to save environment variables. Configure
-                        <code>CHAT_PROVIDER</code>, <code>OPENROUTER_API_KEY</code>,
-                        <code>OPENROUTER_HOST</code>, and <code>OPENROUTER_MODEL</code> in
-                        your Vercel project settings, then redeploy.
-                    </div>
-                {% else %}
-                <form method="post" action="/settings/connections/save" class="settings-card settings-form">
-                    <div class="settings-row">
-                        <div class="settings-row-main">
-                            <strong>Chat provider</strong>
-                            <span>Choose which API Lucas uses for chat replies.</span>
-                        </div>
-                        <div class="settings-value">
-                            <select class="setting-input" name="chat_provider" onchange="window.location.href='/settings/connections?provider='+this.value">
-                                <option value="ollama" {{ 'selected' if chat_provider == 'ollama' else '' }}>Ollama</option>
-                                <option value="openrouter" {{ 'selected' if chat_provider == 'openrouter' else '' }}>OpenRouter</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="settings-row">
-                        <div class="settings-row-main">
-                            <strong>{{ 'OpenRouter' if chat_provider == 'openrouter' else 'Ollama' }} API key</strong>
-                            <span>{% if provider_api_configured %}Configured. Paste a new key to replace it.{% elif chat_provider == 'openrouter' %}Paste your OpenRouter key from openrouter.ai/keys.{% else %}Optional for Ollama Cloud. Leave blank for local Ollama.{% endif %}</span>
-                        </div>
-                        <div class="settings-value">
-                            <input class="setting-input" type="password" name="provider_api_key" autocomplete="off" placeholder="Paste your {{ 'OpenRouter' if chat_provider == 'openrouter' else 'Ollama' }} API key">
-                        </div>
-                    </div>
-                    <div class="settings-row">
-                        <div class="settings-row-main">
-                            <strong>Chat model</strong>
-                            <span>OpenRouter model IDs are listed on openrouter.ai/models.</span>
-                        </div>
-                        <div class="settings-value">
-                            <input class="setting-input" type="text" name="provider_model" value="{{ provider_model }}">
-                        </div>
-                    </div>
-                    {% if chat_provider == 'ollama' %}
-                    <div class="settings-row">
-                        <div class="settings-row-main">
-                            <strong>Ollama host</strong>
-                            <span>Local Ollama or Ollama Cloud endpoint.</span>
-                        </div>
-                        <div class="settings-value">
-                            <input class="setting-input" type="url" name="provider_host" value="{{ provider_host }}">
-                        </div>
-                    </div>
-                    {% else %}
-                        <input type="hidden" name="provider_host" value="{{ provider_host }}">
-                    {% endif %}
-                    <div class="settings-row">
-                        <div class="settings-row-main">
-                            <strong>Save configuration</strong>
-                            <span>The key is stored in the local <code>.env</code> file and is never sent to the browser chat client.</span>
-                        </div>
-                        <div class="settings-value">
-                            <button class="setting-save" type="submit">Save API settings</button>
-                        </div>
-                    </div>
-                </form>
-                {% endif %}
             {% else %}
                 <div class="settings-header">{{ section|title }}</div>
                 <div class="settings-card">

@@ -198,6 +198,8 @@ class User(db.Model):
 
     display_name = db.Column(db.String(200))
 
+    gender = db.Column(db.String(20))
+
     public_profile = db.Column(
         db.Boolean,
         nullable=False,
@@ -474,34 +476,37 @@ def settings_page(section=None):
         session.clear()
         return redirect("/login")
 
+    hidden_sections = {
+        "connections",
+        "environments",
+        "billing",
+        "usage",
+        "plugins",
+        "browser",
+        "coding",
+        "hooks",
+        "git",
+        "worktrees"
+    }
+    if section in hidden_sections:
+        abort(404)
+
     valid_sections = [
         "general",
         "appearance",
         "personalization",
         "pets",
         "voice",
-        "billing",
-        "usage",
-        "account",
-        "plugins",
-        "browser",
-        "coding",
-        "hooks",
-        "connections",
-        "git",
-        "environments",
-        "worktrees"
+        "account"
     ]
 
     selected = section if section in valid_sections else "general"
-    selected_provider = request.args.get("provider", chat_provider).lower()
-    if selected_provider not in ("ollama", "openrouter"):
-        selected_provider = chat_provider
 
     profile_error = None
     profile_status = 200
     profile_username = user.username
     profile_display_name = user.display_name or user.username
+    profile_gender = user.gender or ""
     profile_bio = user.bio or ""
     profile_is_public = user.public_profile
 
@@ -511,6 +516,10 @@ def settings_page(section=None):
 
         profile_username = request.form.get("username", "").strip().lower()
         profile_display_name = request.form.get("display_name", "").strip()
+        profile_gender = request.form.get(
+            "gender",
+            user.gender or ""
+        ).strip()
         profile_bio = request.form.get("bio", "").strip()
         profile_is_public = request.form.get("public_profile") == "1"
         avatar_file = request.files.get("avatar")
@@ -528,6 +537,9 @@ def settings_page(section=None):
             profile_status = 400
         elif not profile_display_name or len(profile_display_name) > 100:
             profile_error = "Enter a display name of 1 to 100 characters."
+            profile_status = 400
+        elif profile_gender and profile_gender not in ("Female", "Male"):
+            profile_error = "Choose Female or Male for gender."
             profile_status = 400
         elif len(profile_bio) > 280:
             profile_error = "Your bio must be 280 characters or fewer."
@@ -548,6 +560,7 @@ def settings_page(section=None):
         if not profile_error:
             user.username = profile_username
             user.display_name = profile_display_name
+            user.gender = profile_gender or None
             user.bio = profile_bio or None
             user.public_profile = profile_is_public
             if remove_avatar:
@@ -570,22 +583,11 @@ def settings_page(section=None):
         "settings.html",
         current_user=user,
         section=selected,
-        sections=valid_sections,
-        chat_provider=selected_provider,
-        provider_api_configured=bool(
-            openrouter_api_key if selected_provider == "openrouter" else ollama_api_key
-        ),
-        provider_host=(
-            openrouter_host if selected_provider == "openrouter" else ollama_host
-        ),
-        provider_model=(
-            openrouter_model if selected_provider == "openrouter" else ollama_model
-        ),
-        is_vercel=bool(os.getenv("VERCEL")),
         profile_error=profile_error,
         profile_status=profile_status,
         profile_username=profile_username,
         profile_display_name=profile_display_name,
+        profile_gender=profile_gender,
         profile_bio=profile_bio,
         profile_is_public=profile_is_public,
         profile_saved=request.args.get("saved")
@@ -636,95 +638,6 @@ def profile_avatar(user_id):
     )
 
 
-def save_env_values(values):
-    env_path = os.path.join(app.root_path, ".env")
-    existing = {}
-
-    if os.path.exists(env_path):
-        with open(env_path, "r", encoding="utf-8") as env_file:
-            for raw_line in env_file:
-                line = raw_line.strip()
-                if line and not line.startswith("#") and "=" in line:
-                    name, value = line.split("=", 1)
-                    existing[name.strip()] = value.strip()
-
-    existing.update(values)
-
-    with open(env_path, "w", encoding="utf-8") as env_file:
-        for name, value in existing.items():
-            env_file.write(f"{name}={value}\n")
-
-
-@app.route("/settings/connections/save", methods=["POST"])
-def save_connection_settings():
-    if "user_id" not in session:
-        return redirect("/login")
-
-    if os.getenv("VERCEL"):
-        return redirect("/settings/connections", code=303)
-
-    global chat_provider, ollama_api_key, ollama_host, ollama_model
-    global openrouter_api_key, openrouter_host, openrouter_model
-    global ollama_headers, ollama_client
-
-    selected_provider = (request.form.get("chat_provider") or "ollama").lower()
-    if selected_provider not in ("ollama", "openrouter"):
-        return "Unsupported chat provider", 400
-
-    api_key = (request.form.get("provider_api_key") or "").strip()
-    host = (request.form.get("provider_host") or "").strip()
-    model = (request.form.get("provider_model") or "").strip()
-    if any("\n" in value or "\r" in value for value in (api_key, host, model)):
-        return "Invalid API settings", 400
-
-    if selected_provider == "openrouter":
-        host = host or openrouter_host
-        if urllib.parse.urlparse(host).hostname != "openrouter.ai":
-            return "OpenRouter host must be https://openrouter.ai/api/v1", 400
-        if api_key:
-            openrouter_api_key = api_key
-        openrouter_host = host.rstrip("/")
-        if model:
-            openrouter_model = model
-        values = {
-            "CHAT_PROVIDER": "openrouter",
-            "OPENROUTER_HOST": openrouter_host,
-            "OPENROUTER_MODEL": openrouter_model
-        }
-        if api_key:
-            values["OPENROUTER_API_KEY"] = api_key
-    else:
-        host = host or ollama_host
-        if api_key:
-            ollama_api_key = api_key
-        ollama_host = host
-        if model:
-            ollama_model = model
-        values = {
-            "CHAT_PROVIDER": "ollama",
-            "OLLAMA_HOST": ollama_host,
-            "OLLAMA_MODEL": ollama_model
-        }
-        if api_key:
-            values["OLLAMA_API_KEY"] = api_key
-
-    chat_provider = selected_provider
-
-    save_env_values(values)
-    os.environ.update(values)
-
-    ollama_headers = {}
-    if ollama_api_key:
-        ollama_headers["Authorization"] = "Bearer " + ollama_api_key
-
-    ollama_client = ollama.Client(
-        host=ollama_host,
-        headers=ollama_headers or None
-    )
-
-    return redirect("/settings/connections?saved=1")
-
-
 # ================= REGISTER =================
 
 
@@ -741,6 +654,8 @@ def register():
             ), 503
 
         username = request.form.get("username", "").strip()
+        full_name = request.form.get("name", "").strip()
+        gender = request.form.get("gender", "").strip()
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
@@ -749,12 +664,26 @@ def register():
                 "register.html",
                 persistence_warning=False,
                 error=message,
+                name_value=full_name,
                 username_value=username,
-                email_value=email
+                email_value=email,
+                gender_value=gender
             ), status_code
 
-        if not username or not email or not password:
+        if not full_name or not username or not gender or not email or not password:
             return render_registration_error("Please complete all fields.", 400)
+
+        if len(full_name) > 100:
+            return render_registration_error(
+                "Your name must be 100 characters or fewer.",
+                400
+            )
+
+        if gender not in ("Female", "Male"):
+            return render_registration_error(
+                "Choose Female or Male for gender.",
+                400
+            )
 
         if User.query.filter_by(email=email).first():
             return render_registration_error(
@@ -774,7 +703,8 @@ def register():
             username=username,
             email=email,
             password=hashed_password,
-            display_name=username
+            display_name=full_name,
+            gender=gender
         )
 
         try:
@@ -793,8 +723,10 @@ def register():
     return render_template(
         "register.html",
         persistence_warning=persistence_warning,
+        name_value="",
         username_value="",
-        email_value=""
+        email_value="",
+        gender_value=""
     )
 
 
@@ -834,9 +766,15 @@ def login():
             )
             return redirect("/")
 
+        error = (
+            "No account found with that email or username. Check it and try again."
+            if not user
+            else "Incorrect password. Please try again."
+        )
+
         return render_template(
             "login.html",
-            error="Wrong email or password",
+            error=error,
             email_value=identifier,
             remember_email=request.form.get("remember_email") == "1",
             remember_login=request.form.get("remember_me") == "1",
@@ -1779,6 +1717,11 @@ with app.app_context():
                 db.text(
                     'ALTER TABLE "user" ADD COLUMN display_name VARCHAR(200)'
                 )
+            )
+            conn.commit()
+        if "gender" not in columns:
+            conn.execute(
+                db.text('ALTER TABLE "user" ADD COLUMN gender VARCHAR(20)')
             )
             conn.commit()
         if "public_profile" not in columns:

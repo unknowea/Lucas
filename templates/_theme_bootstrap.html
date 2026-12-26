@@ -1,13 +1,14 @@
 <script>
     try {
         var savedLucasTheme = localStorage.getItem("lucas_theme");
-        var theme = savedLucasTheme === "dark" ? "dark" : "light";
+        var defaultLucasTheme = document.documentElement.dataset.defaultTheme === "dark" ? "dark" : "light";
+        var theme = savedLucasTheme === "dark" || (!savedLucasTheme && defaultLucasTheme === "dark") ? "dark" : "light";
         document.documentElement.dataset.theme = theme;
         document.addEventListener("DOMContentLoaded", function () {
             document.body.classList.toggle("light", theme === "light");
             document.body.classList.toggle("dark", theme === "dark");
         });
     } catch (error) {
-        document.documentElement.dataset.theme = "light";
+        document.documentElement.dataset.theme = document.documentElement.dataset.defaultTheme === "dark" ? "dark" : "light";
     }
 </script>

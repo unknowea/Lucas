@@ -10,7 +10,7 @@
 
     {% include '_theme_bootstrap.html' %}
     <title>Register • Lucas</title>
-    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico', v=4) }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/lucas-mark.png') }}">
 
     <link rel="stylesheet"
@@ -72,11 +72,32 @@
 
                 <input
                     type="text"
+                    name="name"
+                    placeholder="Full name"
+                    value="{{ name_value or '' }}"
+                    maxlength="100"
+                    autocomplete="name"
+                    required>
+
+                <input
+                    type="text"
                     name="username"
                     placeholder="Username"
                     value="{{ username_value or '' }}"
                     autocomplete="username"
                     required>
+
+                <select name="gender" aria-label="Gender" required>
+                    <option value="" disabled {{ 'selected' if not gender_value else '' }}>
+                        Select gender
+                    </option>
+                    <option value="Female" {{ 'selected' if gender_value == 'Female' else '' }}>
+                        Female
+                    </option>
+                    <option value="Male" {{ 'selected' if gender_value == 'Male' else '' }}>
+                        Male
+                    </option>
+                </select>
 
                 <input
                     type="email"

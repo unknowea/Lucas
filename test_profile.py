@@ -4,6 +4,7 @@ from io import BytesIO
 from unittest.mock import Mock, patch
 
 from PIL import Image
+from werkzeug.security import generate_password_hash
 
 os.environ["DATABASE_URL"] = "sqlite://"
 
@@ -36,6 +37,129 @@ class ProfileRoutesTest(unittest.TestCase):
     def login_as_user(self):
         with self.client.session_transaction() as session:
             session["user_id"] = self.user.id
+
+    def test_login_identifies_unknown_email_or_username(self):
+        response = self.client.post("/login", data={
+            "email": "unknown@example.com",
+            "password": "any-password"
+        })
+
+        self.assertEqual(response.status_code, 401)
+        self.assertIn(
+            b"No account found with that email or username.",
+            response.data
+        )
+
+    def test_login_identifies_incorrect_password(self):
+        self.user.password = generate_password_hash("correct-password")
+        db.session.commit()
+
+        response = self.client.post("/login", data={
+            "email": self.user.email,
+            "password": "incorrect-password"
+        })
+
+        self.assertEqual(response.status_code, 401)
+        self.assertIn(b"Incorrect password. Please try again.", response.data)
+
+    def test_registration_requires_name_and_valid_gender(self):
+        registration_data = {
+            "name": "Beza Abera",
+            "username": "new-user",
+            "email": "new@example.com",
+            "password": "test-password"
+        }
+        with patch.object(
+            application,
+            "persistent_account_storage_available",
+            return_value=True
+        ):
+            for extra_data, expected_error in (
+                ({}, "Please complete all fields."),
+                ({"gender": "Other"}, "Choose Female or Male for gender."),
+                ({"gender": "Female", "name": ""}, "Please complete all fields.")
+            ):
+                with self.subTest(extra_data=extra_data):
+                    response = self.client.post(
+                        "/register",
+                        data={**registration_data, **extra_data}
+                    )
+                    self.assertEqual(response.status_code, 400)
+                    self.assertIn(expected_error.encode(), response.data)
+
+        self.assertIsNone(User.query.filter_by(username="new-user").first())
+
+    def test_registration_saves_full_name_username_and_gender(self):
+        with patch.object(
+            application,
+            "persistent_account_storage_available",
+            return_value=True
+        ):
+            response = self.client.post("/register", data={
+                "name": "Beza Abera",
+                "username": "beza-new",
+                "gender": "Female",
+                "email": "beza-new@example.com",
+                "password": "test-password"
+            })
+
+        self.assertEqual(response.status_code, 302)
+        user = User.query.filter_by(username="beza-new").first()
+        self.assertIsNotNone(user)
+        self.assertEqual(user.display_name, "Beza Abera")
+        self.assertEqual(user.gender, "Female")
+
+    def test_account_menu_hides_missing_email(self):
+        self.user.email = None
+        db.session.commit()
+        self.login_as_user()
+
+        response = self.client.get("/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn(b"No email", response.data)
+
+    def test_advanced_settings_are_hidden_from_users(self):
+        self.login_as_user()
+        response = self.client.get("/settings/account")
+
+        self.assertEqual(response.status_code, 200)
+        for label in (
+            b"Connections",
+            b"Environments",
+            b"Billing",
+            b"Usage",
+            b"Plugins",
+            b"Browser",
+            b"Coding",
+            b"Hooks",
+            b"Git",
+            b"Worktrees"
+        ):
+            self.assertNotIn(label, response.data)
+
+        for section in (
+            "connections",
+            "environments",
+            "billing",
+            "usage",
+            "plugins",
+            "browser",
+            "coding",
+            "hooks",
+            "git",
+            "worktrees"
+        ):
+            with self.subTest(section=section):
+                self.assertEqual(
+                    self.client.get("/settings/" + section).status_code,
+                    404
+                )
+
+        self.assertEqual(
+            self.client.post("/settings/connections/save").status_code,
+            404
+        )
 
     def test_profile_is_private_by_default(self):
         response = self.client.get("/u/beza")
@@ -120,13 +244,16 @@ class ProfileRoutesTest(unittest.TestCase):
         response = self.client.post("/settings/account", data={
             "username": "beza.abera",
             "display_name": "Beza Abera",
+            "gender": "Female",
             "bio": "Building Lucas.",
             "public_profile": "1"
         })
 
         self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "/settings/account?saved=1")
         self.assertTrue(db.session.get(User, self.user.id).public_profile)
         self.assertEqual(db.session.get(User, self.user.id).username, "beza.abera")
+        self.assertEqual(db.session.get(User, self.user.id).gender, "Female")
         self.assertEqual(db.session.get(User, self.user.id).bio, "Building Lucas.")
         self.assertEqual(self.client.get("/u/beza.abera").status_code, 200)
 

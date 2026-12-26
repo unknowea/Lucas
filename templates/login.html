@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-default-theme="dark">
 
 <head>
 
@@ -10,7 +10,7 @@
 
     {% include '_theme_bootstrap.html' %}
     <title>Login • Lucas</title>
-    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico', v=4) }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/lucas-mark.png') }}">
 
     <link rel="stylesheet"
@@ -38,11 +38,15 @@
 
 </head>
 
-<body>
+<body class="login-page">
 
 <button class="auth-theme-toggle" type="button" data-theme-toggle>Light mode</button>
 
 <div class="auth-container">
+
+    <div class="auth-brand-art">
+        <img src="{{ url_for('static', filename='images/lucas-logo-green.png') }}" alt="Lucas AI logo">
+    </div>
 
     <div class="auth-card">
 
